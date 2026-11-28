@@ -87,6 +87,39 @@
             android:gravity="start|center_vertical"
             android:paddingHorizontal="16dp"
             android:paddingVertical="14dp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="12dp"
+            android:background="@color/muted" />
+
+        <Button
+            android:id="@+id/btn_manage_channels"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/btn_secondary"
+            android:text="Chaînes masquées"
+            android:textColor="@color/txt"
+            android:textAllCaps="false"
+            android:textSize="15sp"
+            android:gravity="start|center_vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp" />
+
+        <Button
+            android:id="@+id/btn_check_update"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/btn_secondary"
+            android:text="Vérifier les mises à jour"
+            android:textColor="@color/txt"
+            android:textAllCaps="false"
+            android:textSize="15sp"
+            android:gravity="start|center_vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp" />
     </LinearLayout>
 
     <!-- Contenu à droite -->
@@ -270,43 +303,6 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
                     android:text="Les identifiants restent sur l'appareil."
-                    android:textColor="@color/muted"
-                    android:textSize="12sp"
-                    android:gravity="center" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="20dp"
-                    android:background="@color/muted" />
-
-                <Button
-                    android:id="@+id/btn_manage_channels"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:background="@drawable/btn_secondary"
-                    android:text="Gérer / restaurer les chaînes masquées"
-                    android:textColor="@color/txt"
-                    android:textAllCaps="false"
-                    android:textSize="14sp" />
-
-                <Button
-                    android:id="@+id/btn_check_update"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/btn_secondary"
-                    android:text="Vérifier les mises à jour"
-                    android:textColor="@color/txt"
-                    android:textAllCaps="false"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Déplacer, masquer ou ré-afficher une chaîne (par bouquet)."
                     android:textColor="@color/muted"
                     android:textSize="12sp"
                     android:gravity="center" />
