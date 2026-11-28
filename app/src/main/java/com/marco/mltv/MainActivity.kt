@@ -483,6 +483,11 @@ class MainActivity : AppCompatActivity() {
                 }
             } else if (kc == KeyEvent.KEYCODE_DPAD_LEFT) {
                 val cur = currentFocus
+                // Depuis le guide (grille des programmes) : revenir sur la chaîne en cours
+                if (isDescendant(cur, rvProgs)) {
+                    if (curUrl.isNotEmpty()) focusCurrentChannel() else rvChannels.requestFocus()
+                    return true
+                }
                 if (cur !is EditText) {
                     val next = cur?.focusSearch(View.FOCUS_LEFT)
                     if (next == null || next === cur) {

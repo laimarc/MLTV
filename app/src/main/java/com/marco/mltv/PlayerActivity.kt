@@ -197,6 +197,10 @@ class PlayerActivity : AppCompatActivity() {
             logo,
             findViewById(R.id.iv_info_logo)
         )
+        showBanner()
+    }
+
+    private fun showBanner() {
         overlay.visibility = View.VISIBLE
         mainHandler.removeCallbacks(hideOverlay)
         mainHandler.postDelayed(hideOverlay, 6000)
@@ -230,6 +234,14 @@ class PlayerActivity : AppCompatActivity() {
                 KeyEvent.KEYCODE_DPAD_LEFT -> { finish(); return true }
                 KeyEvent.KEYCODE_DPAD_UP -> if (LiveSession.channels.isNotEmpty()) { zap(1); return true }
                 KeyEvent.KEYCODE_DPAD_DOWN -> if (LiveSession.channels.isNotEmpty()) { zap(-1); return true }
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                    // OK : affiche (ou masque) le bandeau de la chaîne
+                    if (overlay.visibility == View.VISIBLE) {
+                        mainHandler.removeCallbacks(hideOverlay)
+                        overlay.visibility = View.GONE
+                    } else showBanner()
+                    return true
+                }
             }
         }
         return super.dispatchKeyEvent(event)
