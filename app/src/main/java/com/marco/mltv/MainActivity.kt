@@ -140,7 +140,8 @@ class MainActivity : AppCompatActivity() {
         progAdapter = EpgProgAdapter(
             emptyList(),
             onReplay = { prog -> replay(prog) },
-            onFocus = { prog -> showDetails(prog) }
+            onFocus = { prog -> showDetails(prog) },
+            onLongClick = { prog -> showProgMenu(prog) }
         )
         rvProgs.adapter = progAdapter
 
@@ -542,6 +543,64 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ---- Rappels de programmes (appui long dans le guide) ----
+    private fun showProgMenu(p: Epg.Prog) {
+        val ch = guideChannel ?: return
+        if (p.start <= System.currentTimeMillis()) {
+            Toast.makeText(this, "Rappel possible seulement pour un programme à venir", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val already = Store.hasReminder(this, ch.url, p.start)
+        AlertDialog.Builder(this, R.style.MLTVDialog)
+            .setTitle(p.title)
+            .setItems(arrayOf(if (already) "Retirer le rappel" else "⏰ À rappeler")) { _, _ ->
+                if (already) {
+                    Store.removeReminder(this, ch.url, p.start)
+                    Toast.makeText(this, "Rappel retiré", Toast.LENGTH_SHORT).show()
+                } else {
+                    Store.addReminder(this, Reminder(ch.url, ch.name, p.title, p.start))
+                    val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.FRANCE).format(java.util.Date(p.start))
+                    Toast.makeText(this, "Rappel ajouté pour $hm", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
+    }
+
+    private var reminderDialogShowing = false
+    private val reminderCheck = object : Runnable {
+        override fun run() {
+            checkReminders()
+            mainHandler.postDelayed(this, 30_000)
+        }
+    }
+
+    private fun checkReminders() {
+        val now = System.currentTimeMillis()
+        val all = Store.reminders(this)
+        // purge des rappels dont l'heure est largement passée (appli fermée à ce moment-là)
+        all.filter { now >= it.start + 5 * 60_000 }.forEach { Store.removeReminder(this, it.channelUrl, it.start) }
+        if (reminderDialogShowing) return
+        val due = Store.reminders(this)
+            .filter { it.start - 60_000 <= now && now < it.start + 5 * 60_000 }
+            .minByOrNull { it.start } ?: return
+        Store.removeReminder(this, due.channelUrl, due.start)   // évite les re-déclenchements
+        reminderDialogShowing = true
+        AlertDialog.Builder(this, R.style.MLTVDialog)
+            .setTitle("⏰ Rappel")
+            .setMessage("« ${due.title} » commence sur ${due.channelName}.")
+            .setPositiveButton("Regarder") { _, _ -> goToChannel(due.channelUrl) }
+            .setNegativeButton("Plus tard", null)
+            .setOnDismissListener { reminderDialogShowing = false }
+            .show()
+    }
+
+    private fun goToChannel(url: String) {
+        val c = allChannels.firstOrNull { it.url == url } ?: return
+        if (currentFiltered().none { it.url == url }) { curGroup = "Tout"; render() }
+        play(c)
+        refocusChannel(url)
+    }
+
     private fun play(c: Channel) {
         val p = player ?: return
         curChannel = c
@@ -557,7 +616,10 @@ class MainActivity : AppCompatActivity() {
         loadChannelEpg(c)
     }
 
+    private var guideChannel: Channel? = null
+
     private fun loadChannelEpg(c: Channel) {
+        guideChannel = c
         tvChHeader.text = (if (c.num > 0) "${c.num}  " else "") + c.name
         val progs = Epg.list(c.epgId)
         progAdapter.update(progs, c.archive)
@@ -619,6 +681,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        mainHandler.removeCallbacks(reminderCheck)
+        mainHandler.post(reminderCheck)   // vérifie les rappels régulièrement
         if (allChannels.isNotEmpty()) {
             buildGroups()
             render()
@@ -709,6 +773,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         player?.pause()
+        mainHandler.removeCallbacks(reminderCheck)
     }
 
     override fun onDestroy() {

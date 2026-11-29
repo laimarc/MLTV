@@ -1,5 +1,13 @@
 package com.marco.mltv
 
+/** Rappel d'un programme à venir. */
+data class Reminder(
+    val channelUrl: String,
+    val channelName: String,
+    val title: String,
+    val start: Long
+)
+
 /** Film (VOD Xtream). */
 data class VodItem(
     val name: String,

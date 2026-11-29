@@ -41,6 +41,43 @@ object Store {
         prefs(c).edit().putString("lastCh", url).apply()
     }
 
+    // ---- Rappels de programmes ----
+    private fun key(r: Reminder) = "${r.channelUrl}|${r.start}"
+
+    fun reminders(c: Context): MutableList<Reminder> {
+        val raw = prefs(c).getString("reminders", "[]") ?: "[]"
+        val out = mutableListOf<Reminder>()
+        try {
+            val arr = org.json.JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                out.add(Reminder(o.getString("url"), o.optString("name"), o.optString("title"), o.getLong("start")))
+            }
+        } catch (_: Exception) {}
+        return out
+    }
+
+    private fun saveReminders(c: Context, list: List<Reminder>) {
+        val arr = org.json.JSONArray()
+        list.forEach { r ->
+            arr.put(org.json.JSONObject().put("url", r.channelUrl).put("name", r.channelName).put("title", r.title).put("start", r.start))
+        }
+        prefs(c).edit().putString("reminders", arr.toString()).apply()
+    }
+
+    fun hasReminder(c: Context, channelUrl: String, start: Long): Boolean =
+        reminders(c).any { it.channelUrl == channelUrl && it.start == start }
+
+    fun addReminder(c: Context, r: Reminder) {
+        val list = reminders(c)
+        if (list.none { key(it) == key(r) }) { list.add(r); saveReminders(c, list) }
+    }
+
+    fun removeReminder(c: Context, channelUrl: String, start: Long) {
+        val list = reminders(c).filterNot { it.channelUrl == channelUrl && it.start == start }
+        saveReminders(c, list)
+    }
+
     // Favoris : ensemble d'URL
     fun favorites(c: Context): MutableSet<String> =
         HashSet(prefs(c).getStringSet("favs", emptySet()) ?: emptySet())

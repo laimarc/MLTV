@@ -13,7 +13,8 @@ class EpgProgAdapter(
     private var items: List<Epg.Prog>,
     private var archive: Boolean = false,
     private val onReplay: (Epg.Prog) -> Unit = {},
-    private val onFocus: (Epg.Prog) -> Unit = {}
+    private val onFocus: (Epg.Prog) -> Unit = {},
+    private val onLongClick: (Epg.Prog) -> Unit = {}
 ) : RecyclerView.Adapter<EpgProgAdapter.VH>() {
 
     private val hm = SimpleDateFormat("HH:mm", Locale.FRANCE)
@@ -58,6 +59,7 @@ class EpgProgAdapter(
         holder.time.setTextColor(if (isNow) accent else muted)
 
         holder.itemView.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFocus(p) }
+        holder.itemView.setOnLongClickListener { onLongClick(p); true }
 
         if (replayable) {
             holder.itemView.setOnClickListener { onReplay(p) }
