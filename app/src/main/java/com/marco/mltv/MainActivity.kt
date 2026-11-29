@@ -687,6 +687,9 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         mainHandler.removeCallbacks(reminderCheck)
         mainHandler.post(reminderCheck)   // vérifie les rappels régulièrement
+        // au retour d'un écran lancé depuis le tiroir (Films, Séries, À rappeler, Réglages),
+        // on referme le tiroir pour revenir à la liste
+        if (drawer.visibility == View.VISIBLE) drawer.visibility = View.GONE
         if (allChannels.isNotEmpty()) {
             buildGroups()
             render()
