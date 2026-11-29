@@ -612,6 +612,7 @@ class MainActivity : AppCompatActivity() {
                 .putExtra("title", curName)
                 .putExtra("live", true)
                 .putExtra("epgId", curEpgId)
+                .putExtra("positional", curGroup == "★ Favoris")
         )
     }
 

@@ -178,7 +178,11 @@ class PlayerActivity : AppCompatActivity() {
         val idx = LiveSession.index.coerceIn(0, list.lastIndex)
         LiveSession.index = idx
         val c = list[idx]
-        playUrl(c.url, c.name, c.epgId, c.logo)
+        // numéro affiché : position (favoris) sinon numéro fournisseur — comme dans la liste
+        val positional = intent.getBooleanExtra("positional", false)
+        val num = if (positional) idx + 1 else c.num
+        val display = if (num > 0) "$num  ${c.name}" else c.name
+        playUrl(c.url, display, c.epgId, c.logo)
     }
 
     private fun playUrl(url: String, name: String, epgId: String, logo: String) {
