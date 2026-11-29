@@ -286,10 +286,55 @@ class PlayerActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    // ---- Rappels de programmes (aussi en plein écran) ----
+    private var reminderDialogShowing = false
+    private val reminderCheck = object : Runnable {
+        override fun run() {
+            checkReminders()
+            mainHandler.postDelayed(this, 30_000)
+        }
+    }
+
+    private fun checkReminders() {
+        val now = System.currentTimeMillis()
+        Store.reminders(this).filter { now >= it.start + 5 * 60_000 }
+            .forEach { Store.removeReminder(this, it.channelUrl, it.start) }
+        if (reminderDialogShowing) return
+        val due = Store.reminders(this)
+            .filter { it.start - 60_000 <= now && now < it.start + 5 * 60_000 }
+            .minByOrNull { it.start } ?: return
+        Store.removeReminder(this, due.channelUrl, due.start)
+        reminderDialogShowing = true
+        AlertDialog.Builder(this, R.style.MLTVDialog)
+            .setTitle("⏰ Rappel")
+            .setMessage("« ${due.title} » commence sur ${due.channelName}.")
+            .setPositiveButton("Regarder") { _, _ -> switchTo(due.channelUrl, due.channelName) }
+            .setNegativeButton("Plus tard", null)
+            .setOnDismissListener { reminderDialogShowing = false }
+            .show()
+    }
+
+    private fun switchTo(url: String, name: String) {
+        val idx = LiveSession.channels.indexOfFirst { it.url == url }
+        if (idx >= 0) {
+            LiveSession.index = idx
+            playCurrentLive()
+        } else {
+            playUrl(url, name, "", "")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        mainHandler.removeCallbacks(reminderCheck)
+        mainHandler.post(reminderCheck)
+    }
+
     override fun onStop() {
         super.onStop()
         saveProgress()
         player?.pause()
+        mainHandler.removeCallbacks(reminderCheck)
     }
 
     override fun onDestroy() {
