@@ -419,8 +419,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openDrawer() {
         drawer.visibility = View.VISIBLE
-        val target = curChannel?.group
-        val idx = if (target != null) groups.indexOf(target) else -1
+        // on se cale sur le bouquet AFFICHÉ (curGroup), pas sur le groupe d'origine de la chaîne
+        val idx = groups.indexOf(curGroup)
         if (idx < 0) {
             rvCatDrawer.requestFocus()
             return
