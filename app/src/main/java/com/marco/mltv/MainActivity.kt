@@ -128,6 +128,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        findViewById<Button>(R.id.btn_reminders).setOnClickListener {
+            startActivity(Intent(this, RemindersActivity::class.java))
+        }
+
         findViewById<EditText>(R.id.et_search).addTextChangedListener { e ->
             search = e?.toString() ?: ""
             render()

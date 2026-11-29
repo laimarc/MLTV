@@ -55,6 +55,17 @@
                 android:textSize="14sp" />
 
             <Button
+                android:id="@+id/btn_reminders"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/btn_secondary"
+                android:text="⏰ À rappeler"
+                android:textColor="@color/txt"
+                android:textAllCaps="false"
+                android:textSize="14sp" />
+
+            <Button
                 android:id="@+id/btn_sources"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
