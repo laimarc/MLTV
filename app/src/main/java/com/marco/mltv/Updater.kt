@@ -126,7 +126,8 @@ object Updater {
                         session.fsync(out)
                     }
                 }
-                val statusIntent = Intent(INSTALL_ACTION).setPackage(activity.packageName)
+                // intent EXPLICITE vers le récepteur (sinon il ne reçoit pas le statut)
+                val statusIntent = Intent(activity, InstallReceiver::class.java)
                 val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                     PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 else PendingIntent.FLAG_UPDATE_CURRENT
