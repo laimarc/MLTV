@@ -79,16 +79,26 @@ object Updater {
     }
 
     private fun downloadAndInstall(activity: Activity, url: String) {
-        Toast.makeText(activity, "Téléchargement de la mise à jour…", Toast.LENGTH_SHORT).show()
+        // fenêtre persistante : l'utilisateur voit que ça télécharge jusqu'au bout
+        val dlg = AlertDialog.Builder(activity, R.style.MLTVDialog)
+            .setTitle("Mise à jour")
+            .setMessage("Téléchargement en cours…\nMerci de patienter, l'installation se lancera automatiquement.")
+            .setCancelable(false)
+            .create()
+        if (!activity.isFinishing) dlg.show()
         Thread {
             try {
                 val dir = File(activity.getExternalFilesDir(null), "apk")
                 dir.mkdirs()
                 val file = File(dir, "MLTV.apk")
                 Http.download(url, file)
-                activity.runOnUiThread { install(activity, file) }
+                activity.runOnUiThread {
+                    if (!activity.isFinishing && dlg.isShowing) dlg.dismiss()
+                    install(activity, file)
+                }
             } catch (e: Exception) {
                 activity.runOnUiThread {
+                    if (!activity.isFinishing && dlg.isShowing) dlg.dismiss()
                     Toast.makeText(activity, "Échec du téléchargement : ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
