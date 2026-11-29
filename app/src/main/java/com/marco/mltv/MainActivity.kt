@@ -293,6 +293,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderList() {
         tvCurCat.text = curGroup
         val filtered = currentFiltered()
+        channelAdapter.positional = (curGroup == "★ Favoris")   // favoris numérotés 1…N
         channelAdapter.update(filtered)
         status.text = "${filtered.size} chaîne" + if (filtered.size > 1) "s" else ""
     }
@@ -468,6 +469,11 @@ class MainActivity : AppCompatActivity() {
                 }
                 return true
             }
+            // Saisie numérique : taper un numéro sélectionne la chaîne à cette position
+            if (drawer.visibility != View.VISIBLE && currentFocus !is EditText) {
+                val digit = digitOf(kc)
+                if (digit >= 0) { onDigit(digit); return true }
+            }
             if (drawer.visibility == View.VISIBLE) {
                 if (kc == KeyEvent.KEYCODE_BACK) {
                     closeDrawer()
@@ -498,6 +504,42 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    // ---- Saisie numérique (sélection d'une chaîne par sa position) ----
+    private var numBuffer = ""
+    private var numToast: android.widget.Toast? = null
+    private val numCommit = Runnable { commitNumber() }
+
+    private fun digitOf(kc: Int): Int = when (kc) {
+        in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> kc - KeyEvent.KEYCODE_0
+        in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> kc - KeyEvent.KEYCODE_NUMPAD_0
+        else -> -1
+    }
+
+    private fun onDigit(d: Int) {
+        numBuffer += d.toString()
+        if (numBuffer.length > 4) numBuffer = numBuffer.takeLast(4)
+        numToast?.cancel()
+        numToast = android.widget.Toast.makeText(this, "➜  $numBuffer", android.widget.Toast.LENGTH_SHORT)
+            .also { it.show() }
+        mainHandler.removeCallbacks(numCommit)
+        mainHandler.postDelayed(numCommit, 1300)
+    }
+
+    private fun commitNumber() {
+        val n = numBuffer.toIntOrNull()
+        numBuffer = ""
+        numToast?.cancel(); numToast = null
+        if (n == null || n < 1) return
+        val list = currentFiltered()
+        if (n <= list.size) {
+            val c = list[n - 1]
+            play(c)
+            refocusChannel(c.url)
+        } else {
+            android.widget.Toast.makeText(this, "Numéro $n hors liste", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun play(c: Channel) {

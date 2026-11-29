@@ -228,8 +228,43 @@ class PlayerActivity : AppCompatActivity() {
         playCurrentLive()
     }
 
+    // ---- Saisie numérique : sélectionne la chaîne à cette position dans la liste ----
+    private var numBuffer = ""
+    private var numToast: android.widget.Toast? = null
+    private val numCommit = Runnable { commitNumber() }
+
+    private fun onDigit(d: Int) {
+        numBuffer += d.toString()
+        if (numBuffer.length > 4) numBuffer = numBuffer.takeLast(4)
+        numToast?.cancel()
+        numToast = android.widget.Toast.makeText(this, "➜  $numBuffer", android.widget.Toast.LENGTH_SHORT)
+            .also { it.show() }
+        mainHandler.removeCallbacks(numCommit)
+        mainHandler.postDelayed(numCommit, 1300)
+    }
+
+    private fun commitNumber() {
+        val n = numBuffer.toIntOrNull()
+        numBuffer = ""
+        numToast?.cancel(); numToast = null
+        if (n == null || n < 1) return
+        val ch = LiveSession.channels
+        if (n <= ch.size) {
+            LiveSession.index = n - 1
+            playCurrentLive()
+        } else {
+            android.widget.Toast.makeText(this, "Numéro $n hors liste", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (live && event.action == KeyEvent.ACTION_DOWN) {
+            val digit = when (event.keyCode) {
+                in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> event.keyCode - KeyEvent.KEYCODE_0
+                in KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_NUMPAD_9 -> event.keyCode - KeyEvent.KEYCODE_NUMPAD_0
+                else -> -1
+            }
+            if (digit >= 0) { onDigit(digit); return true }
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> { finish(); return true }
                 KeyEvent.KEYCODE_DPAD_UP -> if (LiveSession.channels.isNotEmpty()) { zap(1); return true }

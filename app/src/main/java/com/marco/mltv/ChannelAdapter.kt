@@ -17,6 +17,9 @@ class ChannelAdapter(
     private val onFocus: (Channel) -> Unit = {}
 ) : RecyclerView.Adapter<ChannelAdapter.VH>() {
 
+    /** Affiche 1, 2, 3… (position) au lieu du numéro fournisseur — pour les favoris. */
+    var positional: Boolean = false
+
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val badge: TextView = v.findViewById(R.id.tv_badge)
         val logo: ImageView = v.findViewById(R.id.iv_logo)
@@ -47,7 +50,11 @@ class ChannelAdapter(
             holder.logo.visibility = View.GONE
             holder.logo.setImageDrawable(null)
         }
-        holder.name.text = if (c.num > 0) "${c.num}  ${c.name}" else c.name
+        holder.name.text = when {
+            positional -> "${position + 1}  ${c.name}"   // favoris : 1, 2, 3…
+            c.num > 0 -> "${c.num}  ${c.name}"
+            else -> c.name
+        }
         val now = if (c.epgId.isNotEmpty()) nowTitle(c.epgId) else null
         holder.groupName.text = now ?: c.group
         holder.catchup.visibility = if (c.archive) View.VISIBLE else View.GONE
