@@ -13,6 +13,7 @@ class EpisodeAdapter(
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val title: TextView = v.findViewById(R.id.tv_ep_title)
+        val badge: View = v.findViewById(R.id.badge_watched)
     }
 
     fun update(items: List<Episode>) {
@@ -29,6 +30,8 @@ class EpisodeAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val e = items[position]
         holder.title.text = e.title
+        holder.badge.visibility =
+            if (Store.isWatched(holder.itemView.context, e.url)) View.VISIBLE else View.GONE
         holder.itemView.setOnClickListener { onClick(e) }
     }
 

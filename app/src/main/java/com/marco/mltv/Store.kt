@@ -205,6 +205,20 @@ object Store {
         prefs(c).edit().putString("histSer", l.joinToString(",")).apply()
     }
 
+    // ---- « Déjà vu » : films/épisodes terminés (clé = URL de lecture) ----
+    fun isWatched(c: Context, url: String): Boolean =
+        prefs(c).getStringSet("watched", emptySet())?.contains(url) == true
+
+    fun setWatched(c: Context, url: String) {
+        val s = (prefs(c).getStringSet("watched", emptySet()) ?: emptySet()).toMutableSet()
+        if (s.add(url)) prefs(c).edit().putStringSet("watched", s).apply()
+    }
+
+    fun clearWatched(c: Context, url: String) {
+        val s = (prefs(c).getStringSet("watched", emptySet()) ?: emptySet()).toMutableSet()
+        if (s.remove(url)) prefs(c).edit().putStringSet("watched", s).apply()
+    }
+
     // ---- Reprise de lecture (films / épisodes) : position en ms par URL ----
     fun resumePos(c: Context, url: String): Long =
         prefs(c).getLong("pos:" + url, 0L)

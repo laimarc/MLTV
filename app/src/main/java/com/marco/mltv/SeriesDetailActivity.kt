@@ -70,6 +70,7 @@ class SeriesDetailActivity : AppCompatActivity() {
         rvEpisodes.adapter = episodeAdapter
 
         val tvMeta = findViewById<TextView>(R.id.tv_meta)
+        // (coches « déjà vu » rafraîchies dans onResume)
         val tvPlot = findViewById<TextView>(R.id.tv_plot)
 
         Thread {
@@ -99,6 +100,12 @@ class SeriesDetailActivity : AppCompatActivity() {
                 mainHandler.post { status.text = "Erreur : ${e.message}" }
             }
         }.start()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // rafraîchit les coches « déjà vu » au retour d'une lecture
+        if (::episodeAdapter.isInitialized) episodeAdapter.notifyDataSetChanged()
     }
 
     private fun openTrailer(urlStr: String) {

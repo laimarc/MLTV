@@ -63,7 +63,8 @@ class MovieActivity : AppCompatActivity() {
                         .putExtra("poster", v.poster)
                         .putExtra("streamId", v.streamId)
                 )
-            }
+            },
+            isWatched = { Store.isWatched(this, it.url) }
         )
         rvGrid.adapter = adapter
 
@@ -175,6 +176,12 @@ class MovieActivity : AppCompatActivity() {
         if (!cats.contains(curCat)) curCat = "Tout"
         catAdapter.update(cats, curCat)
         renderGrid()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // rafraîchit les coches « déjà vu » au retour d'une lecture
+        if (::adapter.isInitialized) adapter.notifyDataSetChanged()
     }
 
     private fun renderGrid() {

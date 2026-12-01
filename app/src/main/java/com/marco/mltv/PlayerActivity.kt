@@ -159,8 +159,9 @@ class PlayerActivity : AppCompatActivity() {
         val pos = p.currentPosition
         val dur = p.duration
         if (dur > 0 && pos >= dur - 15000) {
-            // terminé (ou presque) : on oublie la reprise
+            // terminé (ou presque) : on oublie la reprise et on marque « déjà vu »
             Store.clearResumePos(this, vodUrl)
+            Store.setWatched(this, vodUrl)
         } else if (pos > 10000) {
             Store.setResumePos(this, vodUrl, pos)
         }

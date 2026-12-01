@@ -28,4 +28,17 @@
         android:textSize="15sp"
         android:maxLines="1"
         android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/badge_watched"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/badge_watched"
+        android:text="✓"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:textSize="14sp"
+        android:gravity="center"
+        android:visibility="gone" />
 </LinearLayout>
