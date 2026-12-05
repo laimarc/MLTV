@@ -25,10 +25,16 @@ object Epg {
         if (loaded) return true
         if (!cacheFile.exists() || cacheFile.length() <= 0L) return false
         return try {
-            cacheFile.inputStream().use { map = parse(it) }
+            val parsed = cacheFile.inputStream().use { parse(it) }
+            if (parsed.isEmpty()) {           // cache vide/corrompu : on l'ignore et on le supprime
+                cacheFile.delete()
+                return false
+            }
+            map = parsed
             loaded = true
             true
         } catch (e: Exception) {
+            cacheFile.delete()
             false
         }
     }
@@ -50,10 +56,12 @@ object Epg {
             tmp.outputStream().use { out -> stream.copyTo(out) }
         }
         if (tmp.length() <= 0L) throw RuntimeException("EPG vide")
-        tmp.inputStream().use { map = parse(it) }   // ne remplace la carte que si le parsing réussit
-        if (cacheFile.exists()) cacheFile.delete()
-        tmp.renameTo(cacheFile)
+        val parsed = tmp.inputStream().use { parse(it) }   // ne remplace la carte que si le parsing réussit
+        if (parsed.isEmpty()) { tmp.delete(); throw RuntimeException("EPG illisible") }  // pas de cache vide
+        map = parsed
         loaded = true
+        if (cacheFile.exists()) cacheFile.delete()
+        tmp.renameTo(cacheFile)                            // cache best-effort : échec sans incidence
     }
 
     /** Compatibilité : charge si besoin (cache puis réseau). */

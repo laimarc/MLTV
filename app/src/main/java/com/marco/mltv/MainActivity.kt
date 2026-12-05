@@ -243,18 +243,16 @@ class MainActivity : AppCompatActivity() {
                 channelAdapter.update(currentFiltered())
                 curChannel?.let { loadChannelEpg(it) }
             }
-            // 2) rafraîchissement : si pas de cache, ou cache vieux de plus de 6 h
-            val stale = Epg.cacheAgeMs(cacheFile) > 6L * 3600_000L
-            if (!fromCache || stale) {
-                try {
-                    Epg.refresh(Store.host(this), Store.user(this), Store.pass(this), cacheFile)
-                    mainHandler.post {
-                        channelAdapter.update(currentFiltered())
-                        curChannel?.let { loadChannelEpg(it) }
-                    }
-                } catch (e: Exception) {
-                    // EPG indisponible : on garde ce qu'on a, pas de blocage
+            // 2) rafraîchissement silencieux à chaque lancement : garde l'EPG à jour
+            //    et répare automatiquement un cache absent/corrompu
+            try {
+                Epg.refresh(Store.host(this), Store.user(this), Store.pass(this), cacheFile)
+                mainHandler.post {
+                    channelAdapter.update(currentFiltered())
+                    curChannel?.let { loadChannelEpg(it) }
                 }
+            } catch (e: Exception) {
+                // EPG indisponible : on garde ce qu'on a (cache), pas de blocage
             }
         }.start()
     }
@@ -488,17 +486,18 @@ class MainActivity : AppCompatActivity() {
                 val digit = digitOf(kc)
                 if (digit >= 0) { onDigit(digit); return true }
             }
-            // Boucle la liste des chaînes (fin -> début) pour rester dans la catégorie
+            // Boucle la liste des chaînes vers le bas (fin -> début) pour rester dans la catégorie.
+            // On NE boucle PAS vers le haut : en haut de liste, la touche Haut doit rejoindre
+            // la barre du haut (bouton catégories + recherche).
             if (drawer.visibility != View.VISIBLE
-                && (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP)
+                && kc == KeyEvent.KEYCODE_DPAD_DOWN
                 && isDescendant(currentFocus, rvChannels)
             ) {
                 val fc = rvChannels.focusedChild
                 val pos = if (fc != null) rvChannels.getChildAdapterPosition(fc) else RecyclerView.NO_POSITION
                 val last = currentFiltered().lastIndex
-                if (pos != RecyclerView.NO_POSITION && last >= 0) {
-                    if (kc == KeyEvent.KEYCODE_DPAD_DOWN && pos >= last) { focusChannelAt(0); return true }
-                    if (kc == KeyEvent.KEYCODE_DPAD_UP && pos <= 0) { focusChannelAt(last); return true }
+                if (pos != RecyclerView.NO_POSITION && last >= 0 && pos >= last) {
+                    focusChannelAt(0); return true
                 }
             }
             if (drawer.visibility == View.VISIBLE) {
