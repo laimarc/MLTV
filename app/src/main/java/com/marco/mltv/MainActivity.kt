@@ -8,6 +8,8 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import androidx.core.content.ContextCompat
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
@@ -69,6 +71,7 @@ class MainActivity : AppCompatActivity() {
     private var curArchive: Boolean = false
     private var curUrl: String = ""
     private var keepPreviewAlive = false   // plein écran live en cours : préview gardée en lecture (muette)
+    private var lastScrollRepeatMs = 0L    // throttle du défilement en appui long Haut/Bas
     private var search: String = ""
     private var movingCat: String? = null
 
@@ -105,6 +108,8 @@ class MainActivity : AppCompatActivity() {
         pbDetail = findViewById(R.id.pb_detail)
 
         findViewById<Button>(R.id.btn_cats).setOnClickListener { openDrawer() }
+
+        findViewById<Button>(R.id.btn_search).setOnClickListener { showSearchDialog() }
 
         findViewById<Button>(R.id.btn_sources).setOnClickListener {
             val i = Intent(this, SourceActivity::class.java)
@@ -454,6 +459,40 @@ class MainActivity : AppCompatActivity() {
         rvChannels.requestFocus()
     }
 
+    /** Recherche d'une chaîne par son nom (depuis le menu). */
+    private fun showSearchDialog() {
+        val input = EditText(this).apply {
+            setText(search)
+            setSelection(search.length)
+            hint = "Nom de chaîne…"
+            setSingleLine()
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.txt))
+            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this, R.style.MLTVDialog)
+            .setTitle("Rechercher une chaîne")
+            .setView(container)
+            .setPositiveButton("Rechercher") { _, _ ->
+                search = input.text?.toString()?.trim().orEmpty()
+                if (search.isNotEmpty()) curGroup = "Tout"   // chercher dans toutes les chaînes
+                closeDrawer()
+                render()
+                rvChannels.post { tryFocusChannel(0, 0) }
+            }
+            .setNeutralButton("Effacer") { _, _ ->
+                search = ""
+                closeDrawer()
+                render()
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
     /** Vrai si [v] est [parent] ou l'un de ses descendants. */
     private fun isDescendant(v: View?, parent: View): Boolean {
         var p: View? = v
@@ -487,6 +526,17 @@ class MainActivity : AppCompatActivity() {
             if (drawer.visibility != View.VISIBLE && currentFocus !is EditText) {
                 val digit = digitOf(kc)
                 if (digit >= 0) { onDigit(digit); return true }
+            }
+            // Défilement maîtrisé : à l'appui long Haut/Bas dans la liste, on espace
+            // les répétitions trop rapprochées pour que ça ne file pas trop vite.
+            if (drawer.visibility != View.VISIBLE
+                && (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP)
+                && event.repeatCount > 0
+                && isDescendant(currentFocus, rvChannels)
+            ) {
+                val now = android.os.SystemClock.uptimeMillis()
+                if (now - lastScrollRepeatMs < 130L) return true  // on avale la répétition trop rapide
+                lastScrollRepeatMs = now
             }
             // Boucle la liste des chaînes dans les deux sens (fin <-> début) pour rester
             // dans la catégorie (la barre du haut a été retirée de la liste).
