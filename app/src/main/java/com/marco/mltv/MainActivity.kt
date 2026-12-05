@@ -235,15 +235,26 @@ class MainActivity : AppCompatActivity() {
             }
             return
         }
+        val cacheFile = java.io.File(cacheDir, "epg.xml")
         Thread {
-            try {
-                Epg.ensureLoaded(Store.host(this), Store.user(this), Store.pass(this))
-                mainHandler.post {
-                    channelAdapter.update(currentFiltered())
-                    curChannel?.let { loadChannelEpg(it) }
+            // 1) cache disque -> EPG affiché immédiatement, sans attendre le réseau
+            val fromCache = Epg.loadFromCache(cacheFile)
+            if (fromCache) mainHandler.post {
+                channelAdapter.update(currentFiltered())
+                curChannel?.let { loadChannelEpg(it) }
+            }
+            // 2) rafraîchissement : si pas de cache, ou cache vieux de plus de 6 h
+            val stale = Epg.cacheAgeMs(cacheFile) > 6L * 3600_000L
+            if (!fromCache || stale) {
+                try {
+                    Epg.refresh(Store.host(this), Store.user(this), Store.pass(this), cacheFile)
+                    mainHandler.post {
+                        channelAdapter.update(currentFiltered())
+                        curChannel?.let { loadChannelEpg(it) }
+                    }
+                } catch (e: Exception) {
+                    // EPG indisponible : on garde ce qu'on a, pas de blocage
                 }
-            } catch (e: Exception) {
-                // EPG indisponible : on garde les groupes, pas de blocage
             }
         }.start()
     }
@@ -477,6 +488,19 @@ class MainActivity : AppCompatActivity() {
                 val digit = digitOf(kc)
                 if (digit >= 0) { onDigit(digit); return true }
             }
+            // Boucle la liste des chaînes (fin -> début) pour rester dans la catégorie
+            if (drawer.visibility != View.VISIBLE
+                && (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP)
+                && isDescendant(currentFocus, rvChannels)
+            ) {
+                val fc = rvChannels.focusedChild
+                val pos = if (fc != null) rvChannels.getChildAdapterPosition(fc) else RecyclerView.NO_POSITION
+                val last = currentFiltered().lastIndex
+                if (pos != RecyclerView.NO_POSITION && last >= 0) {
+                    if (kc == KeyEvent.KEYCODE_DPAD_DOWN && pos >= last) { focusChannelAt(0); return true }
+                    if (kc == KeyEvent.KEYCODE_DPAD_UP && pos <= 0) { focusChannelAt(last); return true }
+                }
+            }
             if (drawer.visibility == View.VISIBLE) {
                 if (kc == KeyEvent.KEYCODE_BACK) {
                     closeDrawer()
@@ -683,6 +707,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        var reconnectedLive = false
         mainHandler.removeCallbacks(reminderCheck)
         mainHandler.post(reminderCheck)   // vérifie les rappels régulièrement
         // au retour d'un écran lancé depuis le tiroir (Films, Séries, À rappeler, Réglages),
@@ -696,6 +721,7 @@ class MainActivity : AppCompatActivity() {
             val li = LiveSession.index
             if (ls.isNotEmpty() && li in ls.indices && ls[li].url != curUrl) {
                 play(ls[li])
+                reconnectedLive = true
             }
             // au retour (plein écran, Films, Séries…) : le cadre revient sur la chaîne en lecture.
             // Android pose son focus auto (chaîne 1) APRÈS onResume ; on réapplique donc
@@ -705,8 +731,12 @@ class MainActivity : AppCompatActivity() {
                 rvChannels.postDelayed({ runPendingFocus() }, 250)
             }
         }
-        // reprend le direct au retour du plein écran
-        if (curUrl.isNotEmpty()) player?.playWhenReady = true
+        // reprend le direct au retour du plein écran, en repartant au bord du direct
+        // (sinon le lecteur rejoue le tampon figé = "retour en arrière" de quelques secondes)
+        if (curUrl.isNotEmpty()) player?.let {
+            if (!reconnectedLive) { it.seekToDefaultPosition(); it.prepare() }
+            it.playWhenReady = true
+        }
     }
 
     private var focusCurrentPending = false
@@ -756,6 +786,12 @@ class MainActivity : AppCompatActivity() {
         focusAttachListener = l
         rvChannels.addOnChildAttachStateChangeListener(l)
         // filet de sécurité temporel
+        tryFocusChannel(idx, 0)
+    }
+
+    private fun focusChannelAt(idx: Int) {
+        (rvChannels.layoutManager as LinearLayoutManager)
+            .scrollToPositionWithOffset(idx, rvChannels.height / 3)
         tryFocusChannel(idx, 0)
     }
 

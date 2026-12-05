@@ -19,19 +19,49 @@ object Epg {
 
     private var map: Map<String, List<Prog>> = emptyMap()
 
-    /** Charge le XMLTV si ce n'est pas déjà fait. À appeler hors du thread principal. */
+    /** Charge l'EPG depuis le cache disque s'il existe (instantané, sans réseau). */
     @Synchronized
-    fun ensureLoaded(host: String, user: String, pass: String) {
-        if (loaded) return
+    fun loadFromCache(cacheFile: java.io.File): Boolean {
+        if (loaded) return true
+        if (!cacheFile.exists() || cacheFile.length() <= 0L) return false
+        return try {
+            cacheFile.inputStream().use { map = parse(it) }
+            loaded = true
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Âge du cache en millisecondes (Long.MAX_VALUE si absent). */
+    fun cacheAgeMs(cacheFile: java.io.File): Long =
+        if (cacheFile.exists()) System.currentTimeMillis() - cacheFile.lastModified() else Long.MAX_VALUE
+
+    /** Télécharge le XMLTV, met à jour le cache et la carte en mémoire. */
+    @Synchronized
+    fun refresh(host: String, user: String, pass: String, cacheFile: java.io.File) {
         val base = host.trimEnd('/')
         val url = "$base/xmltv.php?username=${enc(user)}&password=${enc(pass)}"
         val req = Request.Builder().url(url).build()
+        val tmp = java.io.File(cacheFile.parentFile, cacheFile.name + ".part")
         Http.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
             val stream = resp.body?.byteStream() ?: throw RuntimeException("EPG vide")
-            map = parse(stream)
+            tmp.outputStream().use { out -> stream.copyTo(out) }
         }
+        if (tmp.length() <= 0L) throw RuntimeException("EPG vide")
+        tmp.inputStream().use { map = parse(it) }   // ne remplace la carte que si le parsing réussit
+        if (cacheFile.exists()) cacheFile.delete()
+        tmp.renameTo(cacheFile)
         loaded = true
+    }
+
+    /** Compatibilité : charge si besoin (cache puis réseau). */
+    @Synchronized
+    fun ensureLoaded(host: String, user: String, pass: String, cacheFile: java.io.File) {
+        if (loaded) return
+        if (loadFromCache(cacheFile)) return
+        refresh(host, user, pass, cacheFile)
     }
 
     fun nowTitle(channelId: String): String? = nowProg(channelId)?.title
