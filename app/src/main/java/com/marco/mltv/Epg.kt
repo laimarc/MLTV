@@ -40,6 +40,10 @@ object Epg {
         }
     }
 
+    /** Âge du cache en millisecondes (Long.MAX_VALUE si absent). */
+    fun cacheAgeMs(cacheFile: java.io.File): Long =
+        if (cacheFile.exists()) System.currentTimeMillis() - cacheFile.lastModified() else Long.MAX_VALUE
+
     /** Télécharge le XMLTV, met à jour la carte en mémoire puis écrit le cache binaire.
      *  L'EPG est analysé DIRECTEMENT depuis le flux réseau : il fonctionne même si
      *  l'écriture du cache échoue (le cache n'est qu'une optimisation de démarrage). */

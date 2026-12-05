@@ -244,22 +244,28 @@ class MainActivity : AppCompatActivity() {
         val cacheFile = java.io.File(filesDir, "epg.bin")
         java.io.File(filesDir, "epg.xml").delete()   // ménage : ancien cache XML (volumineux) devenu inutile
         Thread {
+            // priorité basse : le téléchargement EPG ne doit jamais priver la vidéo en direct
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
             // 1) cache disque -> EPG affiché immédiatement, sans attendre le réseau
             val fromCache = Epg.loadFromCache(cacheFile)
             if (fromCache) mainHandler.post {
                 channelAdapter.update(currentFiltered())
                 curChannel?.let { loadChannelEpg(it) }
             }
-            // 2) rafraîchissement silencieux à chaque lancement : garde l'EPG à jour
-            //    et répare automatiquement un cache absent/corrompu
-            try {
-                Epg.refresh(Store.host(this), Store.user(this), Store.pass(this), cacheFile)
-                mainHandler.post {
-                    channelAdapter.update(currentFiltered())
-                    curChannel?.let { loadChannelEpg(it) }
+            // 2) rafraîchissement SEULEMENT si pas de cache ou cache vieux de plus de 12 h.
+            //    Évite de re-télécharger ~44 Mo à chaque lancement (ce qui saturait la bande
+            //    passante et faisait figer le direct par à-coups).
+            val stale = Epg.cacheAgeMs(cacheFile) > 12L * 3600_000L
+            if (!fromCache || stale) {
+                try {
+                    Epg.refresh(Store.host(this), Store.user(this), Store.pass(this), cacheFile)
+                    mainHandler.post {
+                        channelAdapter.update(currentFiltered())
+                        curChannel?.let { loadChannelEpg(it) }
+                    }
+                } catch (e: Exception) {
+                    // EPG indisponible : on garde ce qu'on a (cache), pas de blocage
                 }
-            } catch (e: Exception) {
-                // EPG indisponible : on garde ce qu'on a (cache), pas de blocage
             }
         }.start()
     }
