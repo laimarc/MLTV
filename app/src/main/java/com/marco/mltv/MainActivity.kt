@@ -238,18 +238,8 @@ class MainActivity : AppCompatActivity() {
         }
         val cacheFile = java.io.File(filesDir, "epg.xml")
         Thread {
-            // --- DIAGNOSTIC (temporaire) : état du cache au démarrage ---
-            val existsBefore = cacheFile.exists()
-            val lenBefore = if (existsBefore) cacheFile.length() else -1L
             // 1) cache disque -> EPG affiché immédiatement, sans attendre le réseau
             val fromCache = Epg.loadFromCache(cacheFile)
-            mainHandler.post {
-                Toast.makeText(
-                    this,
-                    "EPG cache: présent=$existsBefore taille=${lenBefore} chargé=$fromCache",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
             if (fromCache) mainHandler.post {
                 channelAdapter.update(currentFiltered())
                 curChannel?.let { loadChannelEpg(it) }
@@ -258,16 +248,12 @@ class MainActivity : AppCompatActivity() {
             //    et répare automatiquement un cache absent/corrompu
             try {
                 Epg.refresh(Store.host(this), Store.user(this), Store.pass(this), cacheFile)
-                val lenAfter = cacheFile.length()
                 mainHandler.post {
-                    Toast.makeText(this, "EPG réseau OK, cache écrit: ${lenAfter} octets", Toast.LENGTH_LONG).show()
                     channelAdapter.update(currentFiltered())
                     curChannel?.let { loadChannelEpg(it) }
                 }
             } catch (e: Exception) {
-                mainHandler.post {
-                    Toast.makeText(this, "EPG réseau ÉCHEC: ${e.message}", Toast.LENGTH_LONG).show()
-                }
+                // EPG indisponible : on garde ce qu'on a (cache), pas de blocage
             }
         }.start()
     }
