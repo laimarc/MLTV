@@ -816,7 +816,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        player?.pause()
+        // stop() (et non pause()) : on jette le tampon figé pour qu'au retour la préview
+        // reparte au bord du direct, comme un lecteur neuf (plus de répétition).
+        player?.stop()
         mainHandler.removeCallbacks(reminderCheck)
     }
 
