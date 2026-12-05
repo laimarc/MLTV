@@ -486,18 +486,18 @@ class MainActivity : AppCompatActivity() {
                 val digit = digitOf(kc)
                 if (digit >= 0) { onDigit(digit); return true }
             }
-            // Boucle la liste des chaînes vers le bas (fin -> début) pour rester dans la catégorie.
-            // On NE boucle PAS vers le haut : en haut de liste, la touche Haut doit rejoindre
-            // la barre du haut (bouton catégories + recherche).
+            // Boucle la liste des chaînes dans les deux sens (fin <-> début) pour rester
+            // dans la catégorie (la barre du haut a été retirée de la liste).
             if (drawer.visibility != View.VISIBLE
-                && kc == KeyEvent.KEYCODE_DPAD_DOWN
+                && (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP)
                 && isDescendant(currentFocus, rvChannels)
             ) {
                 val fc = rvChannels.focusedChild
                 val pos = if (fc != null) rvChannels.getChildAdapterPosition(fc) else RecyclerView.NO_POSITION
                 val last = currentFiltered().lastIndex
-                if (pos != RecyclerView.NO_POSITION && last >= 0 && pos >= last) {
-                    focusChannelAt(0); return true
+                if (pos != RecyclerView.NO_POSITION && last >= 0) {
+                    if (kc == KeyEvent.KEYCODE_DPAD_DOWN && pos >= last) { focusChannelAt(0); return true }
+                    if (kc == KeyEvent.KEYCODE_DPAD_UP && pos <= 0) { focusChannelAt(last); return true }
                 }
             }
             if (drawer.visibility == View.VISIBLE) {
@@ -733,7 +733,11 @@ class MainActivity : AppCompatActivity() {
         // reprend le direct au retour du plein écran, en repartant au bord du direct
         // (sinon le lecteur rejoue le tampon figé = "retour en arrière" de quelques secondes)
         if (curUrl.isNotEmpty()) player?.let {
-            if (!reconnectedLive) { it.seekToDefaultPosition(); it.prepare() }
+            if (!reconnectedLive) {
+                // reconnexion COMPLÈTE au direct (un simple seek rejoue le tampon figé sur un flux TS)
+                it.setMediaItem(MediaItem.fromUri(curUrl))
+                it.prepare()
+            }
             it.playWhenReady = true
         }
     }

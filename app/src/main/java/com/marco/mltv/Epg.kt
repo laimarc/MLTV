@@ -43,25 +43,54 @@ object Epg {
     fun cacheAgeMs(cacheFile: java.io.File): Long =
         if (cacheFile.exists()) System.currentTimeMillis() - cacheFile.lastModified() else Long.MAX_VALUE
 
-    /** Télécharge le XMLTV, met à jour le cache et la carte en mémoire. */
+    /** Recopie le flux lu vers un fichier « au passage », sans jamais faire échouer la lecture. */
+    private class TeeInputStream(
+        private val src: java.io.InputStream,
+        private val out: java.io.OutputStream?
+    ) : java.io.InputStream() {
+        override fun read(): Int {
+            val b = src.read()
+            if (b >= 0) try { out?.write(b) } catch (_: Exception) {}
+            return b
+        }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val n = src.read(b, off, len)
+            if (n > 0) try { out?.write(b, off, n) } catch (_: Exception) {}
+            return n
+        }
+        override fun close() { try { src.close() } catch (_: Exception) {} }
+    }
+
+    /** Télécharge le XMLTV et met à jour la carte en mémoire.
+     *  L'EPG est analysé DIRECTEMENT depuis le flux réseau : il fonctionne même si
+     *  l'écriture du cache échoue (le cache disque n'est qu'une copie « au passage »). */
     @Synchronized
     fun refresh(host: String, user: String, pass: String, cacheFile: java.io.File) {
         val base = host.trimEnd('/')
         val url = "$base/xmltv.php?username=${enc(user)}&password=${enc(pass)}"
         val req = Request.Builder().url(url).build()
         val tmp = java.io.File(cacheFile.parentFile, cacheFile.name + ".part")
-        Http.client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
-            val stream = resp.body?.byteStream() ?: throw RuntimeException("EPG vide")
-            tmp.outputStream().use { out -> stream.copyTo(out) }
+        val out: java.io.OutputStream? = try { tmp.outputStream() } catch (_: Exception) { null }
+        var wrote = false
+        val parsed = try {
+            Http.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
+                val stream = resp.body?.byteStream() ?: throw RuntimeException("EPG vide")
+                TeeInputStream(stream, out).use { parse(it) }   // lecture réseau + copie cache best-effort
+            }
+        } finally {
+            try { out?.flush(); out?.close(); wrote = out != null } catch (_: Exception) {}
         }
-        if (tmp.length() <= 0L) throw RuntimeException("EPG vide")
-        val parsed = tmp.inputStream().use { parse(it) }   // ne remplace la carte que si le parsing réussit
-        if (parsed.isEmpty()) { tmp.delete(); throw RuntimeException("EPG illisible") }  // pas de cache vide
+        if (parsed.isEmpty()) { tmp.delete(); throw RuntimeException("EPG illisible") }
         map = parsed
         loaded = true
-        if (cacheFile.exists()) cacheFile.delete()
-        tmp.renameTo(cacheFile)                            // cache best-effort : échec sans incidence
+        // finalise le cache seulement s'il a bien été écrit ; tout échec ici est sans incidence
+        try {
+            if (wrote && tmp.length() > 0L) {
+                if (cacheFile.exists()) cacheFile.delete()
+                tmp.renameTo(cacheFile)
+            } else tmp.delete()
+        } catch (_: Exception) {}
     }
 
     /** Compatibilité : charge si besoin (cache puis réseau). */
