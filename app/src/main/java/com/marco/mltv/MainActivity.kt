@@ -255,7 +255,7 @@ class MainActivity : AppCompatActivity() {
             // 2) rafraîchissement SEULEMENT si pas de cache ou cache vieux de plus de 12 h.
             //    Évite de re-télécharger ~44 Mo à chaque lancement (ce qui saturait la bande
             //    passante et faisait figer le direct par à-coups).
-            val stale = Epg.cacheAgeMs(cacheFile) > 12L * 3600_000L
+            val stale = Epg.cacheAgeMs(cacheFile) > 24L * 3600_000L   // 1 fois par jour
             if (!fromCache || stale) {
                 try {
                     Epg.refresh(Store.host(this), Store.user(this), Store.pass(this), cacheFile)
