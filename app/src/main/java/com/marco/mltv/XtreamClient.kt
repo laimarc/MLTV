@@ -28,7 +28,9 @@ object XtreamClient {
             val name = o.optString("name", "Sans nom").ifEmpty { "Sans nom" }
             val logo = o.optString("stream_icon", "")
             val group = catMap[o.optString("category_id")] ?: "Autres"
-            val url = "$base/live/$u/$p/$sid.m3u8"
+            // Flux MPEG-TS brut (.ts), continu et stable, comme TiViMate — le .m3u8 (HLS re-découpé)
+            // provoque des coupures régulières sur beaucoup de serveurs Xtream.
+            val url = "$base/live/$u/$p/$sid.ts"
             val archive = o.optInt("tv_archive", 0) == 1
             val num = o.optInt("num", 0)
             out.add(Channel(name, logo, group, url, o.optString("epg_channel_id", ""), sid, archive, num))
