@@ -235,7 +235,7 @@ class MainActivity : AppCompatActivity() {
             }
             return
         }
-        val cacheFile = java.io.File(cacheDir, "epg.xml")
+        val cacheFile = java.io.File(filesDir, "epg.xml")
         Thread {
             // 1) cache disque -> EPG affiché immédiatement, sans attendre le réseau
             val fromCache = Epg.loadFromCache(cacheFile)
