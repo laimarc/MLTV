@@ -236,7 +236,8 @@ class MainActivity : AppCompatActivity() {
             }
             return
         }
-        val cacheFile = java.io.File(filesDir, "epg.xml")
+        val cacheFile = java.io.File(filesDir, "epg.bin")
+        java.io.File(filesDir, "epg.xml").delete()   // ménage : ancien cache XML (volumineux) devenu inutile
         Thread {
             // 1) cache disque -> EPG affiché immédiatement, sans attendre le réseau
             val fromCache = Epg.loadFromCache(cacheFile)

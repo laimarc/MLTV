@@ -81,7 +81,7 @@ class GuideActivity : AppCompatActivity() {
         Thread {
             try {
                 val list = ChannelRepository.load(this)
-                try { Epg.ensureLoaded(Store.host(this), Store.user(this), Store.pass(this), java.io.File(filesDir, "epg.xml")) } catch (_: Exception) {}
+                try { Epg.ensureLoaded(Store.host(this), Store.user(this), Store.pass(this), java.io.File(filesDir, "epg.bin")) } catch (_: Exception) {}
                 mainHandler.post {
                     channels = list
                     channelAdapter.update(list)

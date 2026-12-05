@@ -57,7 +57,7 @@ class EpgActivity : AppCompatActivity() {
             status.text = "Chargement du guide…"
             Thread {
                 try {
-                    Epg.ensureLoaded(Store.host(this), Store.user(this), Store.pass(this), java.io.File(filesDir, "epg.xml"))
+                    Epg.ensureLoaded(Store.host(this), Store.user(this), Store.pass(this), java.io.File(filesDir, "epg.bin"))
                     mainHandler.post { show(epgId) }
                 } catch (e: Exception) {
                     mainHandler.post { status.text = "EPG indisponible : ${e.message}" }

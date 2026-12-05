@@ -19,17 +19,18 @@ object Epg {
 
     private var map: Map<String, List<Prog>> = emptyMap()
 
-    /** Charge l'EPG depuis le cache disque s'il existe (instantané, sans réseau). */
+    // Cache binaire compact : bien plus rapide à relire que de ré-analyser 40+ Mo de XML.
+    private const val CACHE_MAGIC = 0x4D4C5456   // "MLTV"
+    private const val CACHE_VERSION = 1
+
+    /** Charge l'EPG depuis le cache binaire (quasi instantané, sans réseau ni ré-analyse XML). */
     @Synchronized
     fun loadFromCache(cacheFile: java.io.File): Boolean {
         if (loaded) return true
         if (!cacheFile.exists() || cacheFile.length() <= 0L) return false
         return try {
-            val parsed = cacheFile.inputStream().use { parse(it) }
-            if (parsed.isEmpty()) {           // cache vide/corrompu : on l'ignore et on le supprime
-                cacheFile.delete()
-                return false
-            }
+            val parsed = readBinary(cacheFile)
+            if (parsed.isEmpty()) { cacheFile.delete(); return false }  // cache vide/corrompu : on l'ignore
             map = parsed
             loaded = true
             true
@@ -39,53 +40,74 @@ object Epg {
         }
     }
 
-    /** Âge du cache en millisecondes (Long.MAX_VALUE si absent). */
-    fun cacheAgeMs(cacheFile: java.io.File): Long =
-        if (cacheFile.exists()) System.currentTimeMillis() - cacheFile.lastModified() else Long.MAX_VALUE
-
-    /** Recopie le flux lu vers un fichier « au passage », sans jamais faire échouer la lecture. */
-    private class TeeInputStream(
-        private val src: java.io.InputStream,
-        private val out: java.io.OutputStream?
-    ) : java.io.InputStream() {
-        override fun read(): Int {
-            val b = src.read()
-            if (b >= 0) try { out?.write(b) } catch (_: Exception) {}
-            return b
-        }
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            val n = src.read(b, off, len)
-            if (n > 0) try { out?.write(b, off, n) } catch (_: Exception) {}
-            return n
-        }
-        override fun close() { try { src.close() } catch (_: Exception) {} }
-    }
-
-    /** Télécharge le XMLTV et met à jour la carte en mémoire.
+    /** Télécharge le XMLTV, met à jour la carte en mémoire puis écrit le cache binaire.
      *  L'EPG est analysé DIRECTEMENT depuis le flux réseau : il fonctionne même si
-     *  l'écriture du cache échoue (le cache disque n'est qu'une copie « au passage »). */
+     *  l'écriture du cache échoue (le cache n'est qu'une optimisation de démarrage). */
     @Synchronized
     fun refresh(host: String, user: String, pass: String, cacheFile: java.io.File) {
         val base = host.trimEnd('/')
         val url = "$base/xmltv.php?username=${enc(user)}&password=${enc(pass)}"
         val req = Request.Builder().url(url).build()
-        // écriture DIRECTE dans le fichier cache (pas de renommage, qui échoue sur certaines box)
-        val out: java.io.OutputStream? = try { cacheFile.outputStream() } catch (_: Exception) { null }
-        val parsed = try {
-            Http.client.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
-                val stream = resp.body?.byteStream() ?: throw RuntimeException("EPG vide")
-                TeeInputStream(stream, out).use { parse(it) }   // lecture réseau + copie cache « au passage »
-            }
-        } catch (e: Exception) {
-            try { out?.close() } catch (_: Exception) {}
-            try { cacheFile.delete() } catch (_: Exception) {}   // pas de cache partiel
-            throw e
+        val parsed = Http.client.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
+            val stream = resp.body?.byteStream() ?: throw RuntimeException("EPG vide")
+            stream.use { parse(it) }
         }
-        try { out?.flush(); out?.close() } catch (_: Exception) {}
-        if (parsed.isEmpty()) { try { cacheFile.delete() } catch (_: Exception) {}; throw RuntimeException("EPG illisible") }
+        if (parsed.isEmpty()) throw RuntimeException("EPG illisible")
         map = parsed
         loaded = true
+        // écriture du cache binaire (best-effort : un échec n'empêche pas l'EPG de fonctionner)
+        try { writeBinary(cacheFile, parsed) } catch (_: Exception) { try { cacheFile.delete() } catch (_: Exception) {} }
+    }
+
+    // ---------- cache binaire ----------
+    private fun wstr(o: java.io.DataOutputStream, s: String) {
+        val b = s.toByteArray(Charsets.UTF_8)
+        o.writeInt(b.size); o.write(b)
+    }
+
+    private fun rstr(i: java.io.DataInputStream): String {
+        val n = i.readInt()
+        if (n < 0 || n > 4_000_000) throw java.io.IOException("chaîne invalide")
+        val b = ByteArray(n); i.readFully(b); return String(b, Charsets.UTF_8)
+    }
+
+    private fun writeBinary(file: java.io.File, m: Map<String, List<Prog>>) {
+        java.io.DataOutputStream(java.io.BufferedOutputStream(file.outputStream())).use { o ->
+            o.writeInt(CACHE_MAGIC)
+            o.writeInt(CACHE_VERSION)
+            o.writeInt(m.size)
+            for ((ch, list) in m) {
+                wstr(o, ch)
+                o.writeInt(list.size)
+                for (p in list) {
+                    o.writeLong(p.start); o.writeLong(p.stop)
+                    wstr(o, p.title); wstr(o, p.desc)
+                }
+            }
+        }
+    }
+
+    private fun readBinary(file: java.io.File): Map<String, List<Prog>> {
+        java.io.DataInputStream(java.io.BufferedInputStream(file.inputStream())).use { i ->
+            if (i.readInt() != CACHE_MAGIC || i.readInt() != CACHE_VERSION) return emptyMap()
+            val n = i.readInt()
+            if (n < 0 || n > 1_000_000) return emptyMap()
+            val out = HashMap<String, List<Prog>>(n * 2)
+            repeat(n) {
+                val ch = rstr(i)
+                val cnt = i.readInt()
+                if (cnt < 0 || cnt > 1_000_000) throw java.io.IOException("compteur invalide")
+                val list = ArrayList<Prog>(cnt)
+                repeat(cnt) {
+                    val start = i.readLong(); val stop = i.readLong()
+                    val title = rstr(i); val desc = rstr(i)
+                    list.add(Prog(start, stop, title, desc))
+                }
+                out[ch] = list
+            }
+            return out
+        }
     }
 
     /** Compatibilité : charge si besoin (cache puis réseau). */
