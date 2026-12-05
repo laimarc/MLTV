@@ -233,7 +233,13 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    // TEST (temporaire) : EPG entièrement désactivé pour isoler la cause des coupures.
+    // Aucun téléchargement, aucune analyse, aucune carte en mémoire. Si le direct devient
+    // stable, la cause est l'EPG ; sinon elle est ailleurs (lecteur/réseau).
+    private val EPG_DISABLED_FOR_TEST = true
+
     private fun loadEpg() {
+        if (EPG_DISABLED_FOR_TEST) return
         if (Store.type(this) != "xtream" || Epg.loaded) {
             if (Epg.loaded) {
                 channelAdapter.update(currentFiltered())
