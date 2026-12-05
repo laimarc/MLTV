@@ -173,9 +173,7 @@ class MainActivity : AppCompatActivity() {
                     play(c)
                 }
             },
-            onLongClick = { c -> showChannelMenu(c) },
-            // aperçu automatique : la chaîne survolée se lance après une courte pause
-            onFocus = { c -> schedulePreview(c) }
+            onLongClick = { c -> showChannelMenu(c) }
         )
         rvChannels.adapter = channelAdapter
 
