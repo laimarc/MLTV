@@ -69,28 +69,23 @@ object Epg {
         val base = host.trimEnd('/')
         val url = "$base/xmltv.php?username=${enc(user)}&password=${enc(pass)}"
         val req = Request.Builder().url(url).build()
-        val tmp = java.io.File(cacheFile.parentFile, cacheFile.name + ".part")
-        val out: java.io.OutputStream? = try { tmp.outputStream() } catch (_: Exception) { null }
-        var wrote = false
+        // écriture DIRECTE dans le fichier cache (pas de renommage, qui échoue sur certaines box)
+        val out: java.io.OutputStream? = try { cacheFile.outputStream() } catch (_: Exception) { null }
         val parsed = try {
             Http.client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) throw RuntimeException("HTTP ${resp.code}")
                 val stream = resp.body?.byteStream() ?: throw RuntimeException("EPG vide")
-                TeeInputStream(stream, out).use { parse(it) }   // lecture réseau + copie cache best-effort
+                TeeInputStream(stream, out).use { parse(it) }   // lecture réseau + copie cache « au passage »
             }
-        } finally {
-            try { out?.flush(); out?.close(); wrote = out != null } catch (_: Exception) {}
+        } catch (e: Exception) {
+            try { out?.close() } catch (_: Exception) {}
+            try { cacheFile.delete() } catch (_: Exception) {}   // pas de cache partiel
+            throw e
         }
-        if (parsed.isEmpty()) { tmp.delete(); throw RuntimeException("EPG illisible") }
+        try { out?.flush(); out?.close() } catch (_: Exception) {}
+        if (parsed.isEmpty()) { try { cacheFile.delete() } catch (_: Exception) {}; throw RuntimeException("EPG illisible") }
         map = parsed
         loaded = true
-        // finalise le cache seulement s'il a bien été écrit ; tout échec ici est sans incidence
-        try {
-            if (wrote && tmp.length() > 0L) {
-                if (cacheFile.exists()) cacheFile.delete()
-                tmp.renameTo(cacheFile)
-            } else tmp.delete()
-        } catch (_: Exception) {}
     }
 
     /** Compatibilité : charge si besoin (cache puis réseau). */

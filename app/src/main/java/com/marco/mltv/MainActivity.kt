@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private var curStreamId: Int = -1
     private var curArchive: Boolean = false
     private var curUrl: String = ""
+    private var keepPreviewAlive = false   // plein écran live en cours : préview gardée en lecture (muette)
     private var search: String = ""
     private var movingCat: String? = null
 
@@ -689,6 +690,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun openFullscreen() {
         if (curUrl.isEmpty()) return
+        // plein écran live : on garde la préview en lecture (muette) pour un retour sans répétition
+        keepPreviewAlive = true
         val list = currentFiltered()
         val idx = list.indexOfFirst { it.url == curUrl }
         LiveSession.channels = list
@@ -730,16 +733,24 @@ class MainActivity : AppCompatActivity() {
                 rvChannels.postDelayed({ runPendingFocus() }, 250)
             }
         }
-        // reprend le direct au retour du plein écran, en repartant au bord du direct
-        // (sinon le lecteur rejoue le tampon figé = "retour en arrière" de quelques secondes)
         if (curUrl.isNotEmpty()) player?.let {
-            if (!reconnectedLive) {
-                // reconnexion COMPLÈTE au direct (un simple seek rejoue le tampon figé sur un flux TS)
-                it.setMediaItem(MediaItem.fromUri(curUrl))
-                it.prepare()
+            when {
+                reconnectedLive -> { /* play(ls[li]) a déjà rebranché le direct (zap en plein écran) */ }
+                keepPreviewAlive -> {
+                    // la préview a continué au direct pendant le plein écran : on réactive juste le son,
+                    // pas de reconnexion -> aucune répétition.
+                    it.volume = 1f
+                }
+                else -> {
+                    // retour de Films/Séries/arrière-plan (préview en pause) : reconnexion au direct
+                    it.setMediaItem(MediaItem.fromUri(curUrl))
+                    it.prepare()
+                    it.volume = 1f
+                }
             }
             it.playWhenReady = true
         }
+        keepPreviewAlive = false
     }
 
     private var focusCurrentPending = false
@@ -816,9 +827,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        // stop() (et non pause()) : on jette le tampon figé pour qu'au retour la préview
-        // reparte au bord du direct, comme un lecteur neuf (plus de répétition).
-        player?.stop()
+        player?.let {
+            if (keepPreviewAlive) {
+                // plein écran live : la préview continue d'avancer au direct, mais en muet
+                // (pas de double son) -> au retour elle est déjà au direct, sans répétition.
+                it.volume = 0f
+            } else {
+                // films/séries/arrière-plan : on met en pause (pas de flux live inutile)
+                it.pause()
+            }
+        }
         mainHandler.removeCallbacks(reminderCheck)
     }
 
