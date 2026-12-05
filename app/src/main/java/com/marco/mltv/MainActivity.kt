@@ -236,7 +236,7 @@ class MainActivity : AppCompatActivity() {
     // TEST (temporaire) : EPG entièrement désactivé pour isoler la cause des coupures.
     // Aucun téléchargement, aucune analyse, aucune carte en mémoire. Si le direct devient
     // stable, la cause est l'EPG ; sinon elle est ailleurs (lecteur/réseau).
-    private val EPG_DISABLED_FOR_TEST = true
+    private val EPG_DISABLED_FOR_TEST = false
 
     private fun loadEpg() {
         if (EPG_DISABLED_FOR_TEST) return
@@ -699,7 +699,7 @@ class MainActivity : AppCompatActivity() {
         curArchive = c.archive
         curUrl = c.url
         Store.setLastChannel(this, c.url)
-        p.setMediaItem(MediaItem.fromUri(c.url))
+        p.setMediaItem(PlayerFactory.liveItem(c.url))   // direct : vitesse figée (anti à-coups)
         p.prepare()
         p.playWhenReady = true
         loadChannelEpg(c)
@@ -806,7 +806,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 else -> {
                     // retour de Films/Séries/arrière-plan (préview en pause) : reconnexion au direct
-                    it.setMediaItem(MediaItem.fromUri(curUrl))
+                    it.setMediaItem(PlayerFactory.liveItem(curUrl))
                     it.prepare()
                     it.volume = 1f
                 }

@@ -1,6 +1,7 @@
 package com.marco.mltv
 
 import android.content.Context
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -32,6 +33,20 @@ object PlayerFactory {
             .setMediaSourceFactory(mediaSourceFactory)
             .build()
     }
+
+    /** Item pour une chaîne en DIRECT : vitesse de lecture figée à 1.0× pour désactiver
+     *  la « chasse au direct » d'ExoPlayer (ajustement de vitesse qui fait des à-coups
+     *  réguliers sur les flux IPTV aux horodatages irréguliers). */
+    fun liveItem(url: String): MediaItem =
+        MediaItem.Builder()
+            .setUri(url)
+            .setLiveConfiguration(
+                MediaItem.LiveConfiguration.Builder()
+                    .setMinPlaybackSpeed(1.0f)
+                    .setMaxPlaybackSpeed(1.0f)
+                    .build()
+            )
+            .build()
 
     /** (minBufferMs, maxBufferMs, bufferForPlaybackMs, afterRebufferMs) */
     private fun buffers(mode: String): IntArray = when (mode) {

@@ -189,7 +189,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun playUrl(url: String, name: String, epgId: String, logo: String) {
         val p = player ?: return
         if (url.isNotEmpty()) {
-            p.setMediaItem(MediaItem.fromUri(url))
+            p.setMediaItem(PlayerFactory.liveItem(url))   // direct : vitesse figée (anti à-coups)
             p.prepare()
             p.playWhenReady = true
         }
