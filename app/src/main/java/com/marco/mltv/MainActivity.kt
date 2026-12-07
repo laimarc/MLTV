@@ -404,47 +404,57 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Champ de saisie d'un code de 4 chiffres : bloque le 5e chiffre et masque le clavier
+     *  dès le 4e chiffre (pour laisser voir les boutons Annuler/Valider). */
+    private fun pinEditText(masked: Boolean): EditText = EditText(this).apply {
+        inputType = if (masked)
+            android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        else android.text.InputType.TYPE_CLASS_NUMBER
+        filters = arrayOf(android.text.InputFilter.LengthFilter(4))   // 4 chiffres maximum
+        hint = "4 chiffres"
+        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.txt))
+        setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if ((s?.length ?: 0) >= 4) {
+                    val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                    imm.hideSoftInputFromWindow(windowToken, 0)   // on cache le clavier -> boutons visibles
+                    clearFocus()
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+    }
+
+    private fun pinContainer(input: EditText): FrameLayout = FrameLayout(this).apply {
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        setPadding(pad, pad / 2, pad, 0); addView(input)
+    }
+
     /** Demande un code existant (masqué). */
     private fun promptPin(title: String, message: String, onOk: (String) -> Unit) {
-        val input = EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            hint = "Code"
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.txt))
-            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
-        }
-        val container = FrameLayout(this).apply {
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0); addView(input)
-        }
+        val input = pinEditText(masked = true)
         AlertDialog.Builder(this, R.style.MLTVDialog)
             .setTitle(title)
             .setMessage(message)
-            .setView(container)
+            .setView(pinContainer(input))
             .setPositiveButton("Valider") { _, _ -> onOk(input.text?.toString()?.trim().orEmpty()) }
             .setNegativeButton("Annuler", null)
             .show()
     }
 
-    /** Crée un nouveau code (visible, min 4 chiffres). */
+    /** Crée un nouveau code (visible, exactement 4 chiffres). */
     private fun promptNewPin(onOk: (String) -> Unit) {
-        val input = EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            hint = "Au moins 4 chiffres"
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.txt))
-            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
-        }
-        val container = FrameLayout(this).apply {
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0); addView(input)
-        }
+        val input = pinEditText(masked = false)
         AlertDialog.Builder(this, R.style.MLTVDialog)
             .setTitle("Créer un code")
-            .setMessage("Ce code protègera les bouquets verrouillés. Notez-le : il n'y a pas de récupération.")
-            .setView(container)
+            .setMessage("Code à 4 chiffres pour protéger les bouquets verrouillés. Notez-le : il n'y a pas de récupération.")
+            .setView(pinContainer(input))
             .setPositiveButton("Créer") { _, _ ->
                 val pin = input.text?.toString()?.trim().orEmpty()
-                if (pin.length >= 4) onOk(pin)
-                else Toast.makeText(this, "Code trop court (4 chiffres minimum)", Toast.LENGTH_SHORT).show()
+                if (pin.length == 4) onOk(pin)
+                else Toast.makeText(this, "Le code doit faire 4 chiffres", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Annuler", null)
             .show()
