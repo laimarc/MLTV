@@ -582,6 +582,17 @@ class MainActivity : AppCompatActivity() {
                     if (kc == KeyEvent.KEYCODE_DPAD_UP && pos <= 0) { focusChannelAt(last); return true }
                 }
             }
+            // Le défilement du guide reste dans le guide (ne bascule pas vers la liste des chaînes).
+            // On sort du guide avec Gauche.
+            if (drawer.visibility != View.VISIBLE
+                && (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP)
+                && isDescendant(currentFocus, rvProgs)
+            ) {
+                val cur = currentFocus
+                val dir = if (kc == KeyEvent.KEYCODE_DPAD_DOWN) View.FOCUS_DOWN else View.FOCUS_UP
+                val next = cur?.focusSearch(dir)
+                if (next != null && !isDescendant(next, rvProgs)) return true
+            }
             if (drawer.visibility == View.VISIBLE) {
                 if (kc == KeyEvent.KEYCODE_BACK) {
                     closeDrawer()
