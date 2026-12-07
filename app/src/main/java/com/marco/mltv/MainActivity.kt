@@ -569,6 +569,14 @@ class MainActivity : AppCompatActivity() {
                     closeDrawer()
                     return true
                 }
+                // Le défilement dans le menu reste DANS le menu : si la navigation par défaut
+                // ferait sortir le focus (vers la liste des chaînes, le guide…), on l'annule.
+                if (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP) {
+                    val cur = currentFocus
+                    val dir = if (kc == KeyEvent.KEYCODE_DPAD_DOWN) View.FOCUS_DOWN else View.FOCUS_UP
+                    val next = cur?.focusSearch(dir)
+                    if (next != null && !isDescendant(next, drawer)) return true
+                }
                 if (kc == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     // sur les bouquets (rien à droite dans le tiroir) → fermer ;
                     // sur le bandeau d'actions → laisser le focus rejoindre les bouquets
