@@ -72,7 +72,6 @@ class MainActivity : AppCompatActivity() {
     private var curArchive: Boolean = false
     private var curUrl: String = ""
     private var keepPreviewAlive = false   // plein écran live en cours : préview gardée en lecture (muette)
-    private var lastScrollRepeatMs = 0L    // throttle du défilement en appui long Haut/Bas
     private var search: String = ""
     private var movingCat: String? = null
 
@@ -556,17 +555,6 @@ class MainActivity : AppCompatActivity() {
             if (drawer.visibility != View.VISIBLE && currentFocus !is EditText) {
                 val digit = digitOf(kc)
                 if (digit >= 0) { onDigit(digit); return true }
-            }
-            // Défilement maîtrisé : à l'appui long Haut/Bas dans la liste, on espace
-            // les répétitions trop rapprochées pour que ça ne file pas trop vite.
-            if (drawer.visibility != View.VISIBLE
-                && (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP)
-                && event.repeatCount > 0
-                && isDescendant(currentFocus, rvChannels)
-            ) {
-                val now = android.os.SystemClock.uptimeMillis()
-                if (now - lastScrollRepeatMs < 130L) return true  // on avale la répétition trop rapide
-                lastScrollRepeatMs = now
             }
             // Boucle la liste des chaînes dans les deux sens (fin <-> début) pour rester
             // dans la catégorie (la barre du haut a été retirée de la liste).
