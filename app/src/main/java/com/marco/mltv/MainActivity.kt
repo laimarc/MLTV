@@ -158,12 +158,9 @@ class MainActivity : AppCompatActivity() {
 
         groupAdapter = GroupAdapter(
             groups, curGroup,
-            onClick = { g ->
-                curGroup = g
-                groupAdapter.setCurrent(g)
-                renderList()
-            },
-            onLongClick = { g -> showGroupMenu(g) }
+            onClick = { g -> openGroup(g) },
+            onLongClick = { g -> showGroupMenu(g) },
+            isLocked = { g -> Store.isGroupLocked(this, g) }
         )
         rvCatDrawer.adapter = groupAdapter
 
@@ -330,10 +327,34 @@ class MainActivity : AppCompatActivity() {
         status.text = "${filtered.size} chaîne" + if (filtered.size > 1) "s" else ""
     }
 
+    // Bouquets déverrouillés pour la session en cours (le code est redemandé au prochain démarrage)
+    private val unlockedGroups = HashSet<String>()
+
+    /** Ouvre un bouquet, en demandant le code s'il est verrouillé. */
+    private fun openGroup(g: String) {
+        if (Store.isGroupLocked(this, g) && !unlockedGroups.contains(g)) {
+            promptPin("🔒 $g", "Entrez le code pour accéder à ce bouquet") { entered ->
+                if (entered == Store.lockPin(this)) {
+                    unlockedGroups.add(g)
+                    curGroup = g; groupAdapter.setCurrent(g); renderList()
+                } else {
+                    Toast.makeText(this, "Code incorrect", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return
+        }
+        curGroup = g; groupAdapter.setCurrent(g); renderList()
+    }
+
     private fun showGroupMenu(g: String) {
         if (g == "Tout" || g == "★ Favoris") return
         val hidden = Store.isGroupHidden(this, g)
-        val items = arrayOf("Déplacer (haut/bas)", if (hidden) "Afficher" else "Masquer")
+        val locked = Store.isGroupLocked(this, g)
+        val items = arrayOf(
+            "Déplacer (haut/bas)",
+            if (hidden) "Afficher" else "Masquer",
+            if (locked) "🔓 Déverrouiller" else "🔒 Verrouiller"
+        )
         AlertDialog.Builder(this, R.style.MLTVDialog)
             .setTitle(g)
             .setItems(items) { _, which ->
@@ -345,8 +366,87 @@ class MainActivity : AppCompatActivity() {
                         buildGroups()
                         render()
                     }
+                    2 -> if (locked) requestUnlockGroup(g) else lockGroup(g)
                 }
             }
+            .show()
+    }
+
+    /** Verrouille un bouquet (crée le code à la première utilisation). */
+    private fun lockGroup(g: String) {
+        if (Store.lockPin(this) == null) {
+            promptNewPin { pin ->
+                Store.setLockPin(this, pin)
+                Store.setGroupLocked(this, g, true)
+                unlockedGroups.remove(g)
+                groupAdapter.notifyDataSetChanged()
+                Toast.makeText(this, "Bouquet verrouillé", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            Store.setGroupLocked(this, g, true)
+            unlockedGroups.remove(g)
+            groupAdapter.notifyDataSetChanged()
+            Toast.makeText(this, "Bouquet verrouillé", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Retire le verrou d'un bouquet (code requis). */
+    private fun requestUnlockGroup(g: String) {
+        promptPin("🔓 Déverrouiller", "Entrez le code pour retirer le verrou") { entered ->
+            if (entered == Store.lockPin(this)) {
+                Store.setGroupLocked(this, g, false)
+                unlockedGroups.add(g)
+                groupAdapter.notifyDataSetChanged()
+                Toast.makeText(this, "Verrou retiré", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Code incorrect", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** Demande un code existant (masqué). */
+    private fun promptPin(title: String, message: String, onOk: (String) -> Unit) {
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = "Code"
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.txt))
+            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0); addView(input)
+        }
+        AlertDialog.Builder(this, R.style.MLTVDialog)
+            .setTitle(title)
+            .setMessage(message)
+            .setView(container)
+            .setPositiveButton("Valider") { _, _ -> onOk(input.text?.toString()?.trim().orEmpty()) }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    /** Crée un nouveau code (visible, min 4 chiffres). */
+    private fun promptNewPin(onOk: (String) -> Unit) {
+        val input = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            hint = "Au moins 4 chiffres"
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.txt))
+            setHintTextColor(ContextCompat.getColor(this@MainActivity, R.color.muted))
+        }
+        val container = FrameLayout(this).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0); addView(input)
+        }
+        AlertDialog.Builder(this, R.style.MLTVDialog)
+            .setTitle("Créer un code")
+            .setMessage("Ce code protègera les bouquets verrouillés. Notez-le : il n'y a pas de récupération.")
+            .setView(container)
+            .setPositiveButton("Créer") { _, _ ->
+                val pin = input.text?.toString()?.trim().orEmpty()
+                if (pin.length >= 4) onOk(pin)
+                else Toast.makeText(this, "Code trop court (4 chiffres minimum)", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Annuler", null)
             .show()
     }
 

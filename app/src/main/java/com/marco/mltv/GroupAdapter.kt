@@ -11,7 +11,8 @@ class GroupAdapter(
     private var groups: List<String>,
     private var current: String,
     private val onClick: (String) -> Unit,
-    private val onLongClick: (String) -> Unit = {}
+    private val onLongClick: (String) -> Unit = {},
+    private val isLocked: (String) -> Boolean = { false }
 ) : RecyclerView.Adapter<GroupAdapter.VH>() {
 
     private var movingKey: String? = null
@@ -62,7 +63,7 @@ class GroupAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val g = groups[position]
-        holder.tv.text = g
+        holder.tv.text = if (isLocked(g)) "🔒 $g" else g
         val ctx = holder.itemView.context
         if (g == movingKey) {
             holder.tv.setBackgroundResource(R.drawable.btn_accent)

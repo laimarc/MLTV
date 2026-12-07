@@ -114,6 +114,21 @@ object Store {
         prefs(c).edit().putStringSet("hidGrp", set).apply()
     }
 
+    // ---- Verrou parental par code (bouquets) ----
+    fun lockPin(c: Context): String? = prefs(c).getString("lockPin", null)?.ifEmpty { null }
+    fun setLockPin(c: Context, pin: String) { prefs(c).edit().putString("lockPin", pin).apply() }
+
+    fun lockedGroups(c: Context): MutableSet<String> =
+        HashSet(prefs(c).getStringSet("lockGrp", emptySet()) ?: emptySet())
+
+    fun isGroupLocked(c: Context, name: String): Boolean = lockedGroups(c).contains(name)
+
+    fun setGroupLocked(c: Context, name: String, locked: Boolean) {
+        val set = lockedGroups(c)
+        if (locked) set.add(name) else set.remove(name)
+        prefs(c).edit().putStringSet("lockGrp", set).apply()
+    }
+
     // ---- Ordre personnalisé ----
     fun channelOrder(c: Context): List<String> = split(prefs(c).getString("chOrder", "") ?: "")
     fun setChannelOrder(c: Context, list: List<String>) {
