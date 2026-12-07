@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rvChannels: RecyclerView
     private lateinit var status: TextView
     private lateinit var drawer: View
+    private lateinit var drawerActions: android.view.ViewGroup   // bande de boutons du menu
     private lateinit var tvCurCat: TextView
 
     private lateinit var tvClock: TextView
@@ -97,6 +98,7 @@ class MainActivity : AppCompatActivity() {
         rvChannels = findViewById(R.id.rv_channels)
         status = findViewById(R.id.tv_status)
         drawer = findViewById(R.id.drawer)
+        drawerActions = findViewById(R.id.drawer_actions)
         tvCurCat = findViewById(R.id.tv_curcat)
         tvClock = findViewById(R.id.tv_clock)
         startClock()
@@ -505,6 +507,22 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun firstFocusable(vg: android.view.ViewGroup): View? {
+        for (i in 0 until vg.childCount) {
+            val c = vg.getChildAt(i)
+            if (c.isFocusable && c.visibility == View.VISIBLE) return c
+        }
+        return null
+    }
+
+    private fun lastFocusable(vg: android.view.ViewGroup): View? {
+        for (i in vg.childCount - 1 downTo 0) {
+            val c = vg.getChildAt(i)
+            if (c.isFocusable && c.visibility == View.VISIBLE) return c
+        }
+        return null
+    }
+
     /** Vrai si [v] est [parent] ou l'un de ses descendants. */
     private fun isDescendant(v: View?, parent: View): Boolean {
         var p: View? = v
@@ -569,13 +587,23 @@ class MainActivity : AppCompatActivity() {
                     closeDrawer()
                     return true
                 }
-                // Le défilement dans le menu reste DANS le menu : si la navigation par défaut
-                // ferait sortir le focus (vers la liste des chaînes, le guide…), on l'annule.
                 if (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP) {
                     val cur = currentFocus
                     val dir = if (kc == KeyEvent.KEYCODE_DPAD_DOWN) View.FOCUS_DOWN else View.FOCUS_UP
                     val next = cur?.focusSearch(dir)
-                    if (next != null && !isDescendant(next, drawer)) return true
+                    // Dans la bande de boutons : rester dans les boutons et boucler (dernier <-> premier),
+                    // sans basculer dans les catégories (on y va avec Droite).
+                    if (isDescendant(cur, drawerActions)) {
+                        if (next == null || !isDescendant(next, drawerActions)) {
+                            val target = if (kc == KeyEvent.KEYCODE_DPAD_DOWN)
+                                firstFocusable(drawerActions) else lastFocusable(drawerActions)
+                            target?.requestFocus()
+                            return true
+                        }
+                    } else if (next != null && !isDescendant(next, drawer)) {
+                        // ailleurs dans le menu (bouquets) : ne pas sortir du menu
+                        return true
+                    }
                 }
                 if (kc == KeyEvent.KEYCODE_DPAD_RIGHT) {
                     // sur les bouquets (rien à droite dans le tiroir) → fermer ;

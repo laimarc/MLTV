@@ -18,6 +18,8 @@ class EpgProgAdapter(
 ) : RecyclerView.Adapter<EpgProgAdapter.VH>() {
 
     private val hm = SimpleDateFormat("HH:mm", Locale.FRANCE)
+    private val dmy = SimpleDateFormat("EEE d MMM", Locale.FRANCE)   // ex. "lun. 8 déc."
+    private val ymd = SimpleDateFormat("yyyyMMdd", Locale.FRANCE)
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val time: TextView = v.findViewById(R.id.tv_time)
@@ -43,9 +45,12 @@ class EpgProgAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val p = items[position]
-        holder.time.text = hm.format(Date(p.start)) + " – " + hm.format(Date(p.stop))
-
         val now = System.currentTimeMillis()
+        // Date affichée seulement si le programme n'est pas aujourd'hui (évite de surcharger)
+        val sameDay = ymd.format(Date(p.start)) == ymd.format(Date(now))
+        val heures = hm.format(Date(p.start)) + " – " + hm.format(Date(p.stop))
+        holder.time.text = if (sameDay) heures else dmy.format(Date(p.start)) + " · " + heures
+
         val isNow = p.start <= now && now < p.stop
         val isPast = p.stop <= now
         val replayable = archive && isPast

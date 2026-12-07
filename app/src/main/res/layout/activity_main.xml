@@ -17,6 +17,7 @@
 
         <!-- Bandeau d'actions (tout à gauche) : Films, Séries, Gérer, Réglages -->
         <LinearLayout
+            android:id="@+id/drawer_actions"
             android:layout_width="150dp"
             android:layout_height="match_parent"
             android:orientation="vertical"

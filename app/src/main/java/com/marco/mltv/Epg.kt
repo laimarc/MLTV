@@ -21,7 +21,7 @@ object Epg {
 
     // Cache binaire compact : bien plus rapide à relire que de ré-analyser 40+ Mo de XML.
     private const val CACHE_MAGIC = 0x4D4C5456   // "MLTV"
-    private const val CACHE_VERSION = 2   // v2 : fenêtre réduite (-2j/+2j)
+    private const val CACHE_VERSION = 3   // v3 : fenêtre -7j/+3j
 
     /** Charge l'EPG depuis le cache binaire (quasi instantané, sans réseau ni ré-analyse XML). */
     @Synchronized
@@ -139,10 +139,8 @@ object Epg {
     // ---------- parsing ----------
     private fun parse(stream: java.io.InputStream): Map<String, MutableList<Prog>> {
         val now = System.currentTimeMillis()
-        // Fenêtre volontairement réduite : garder 11 jours de programmes pour TOUTES les chaînes
-        // sature la RAM d'une box et provoque des micro-gels (ramasse-miettes) pendant la vidéo.
-        val minKeep = now - 2L * 24 * 3600_000L        // -2 jours (replay récent)
-        val maxKeep = now + 2L * 24 * 3600_000L        // +2 jours
+        val minKeep = now - 7L * 24 * 3600_000L        // -7 jours (replay / rattrapage)
+        val maxKeep = now + 3L * 24 * 3600_000L        // +3 jours
         val out = HashMap<String, MutableList<Prog>>()
 
         val parser = Xml.newPullParser()
