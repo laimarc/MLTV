@@ -14,7 +14,9 @@ data class VodItem(
     val poster: String,
     val group: String,
     val url: String,
-    val streamId: Int = -1
+    val streamId: Int = -1,
+    val added: Long = 0L,      // date d'ajout (timestamp Unix, secondes)
+    val rating: Double = 0.0   // note
 )
 
 /** Série (Xtream) — on garde l'id pour charger saisons/épisodes. */
@@ -22,7 +24,9 @@ data class SeriesItem(
     val name: String,
     val poster: String,
     val group: String,
-    val seriesId: Int
+    val seriesId: Int,
+    val added: Long = 0L,      // date d'ajout (timestamp Unix, secondes)
+    val rating: Double = 0.0   // note
 )
 
 /** Un épisode jouable. */

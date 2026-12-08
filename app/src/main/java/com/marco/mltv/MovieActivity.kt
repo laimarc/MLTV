@@ -41,11 +41,7 @@ class MovieActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tv_header).text = "Films"
         status = findViewById(R.id.tv_status)
         drawer = findViewById(R.id.drawer)
-        findViewById<Button>(R.id.btn_back).setOnClickListener { finish() }
-        findViewById<Button>(R.id.btn_cats).setOnClickListener { openDrawer() }
-        findViewById<Button>(R.id.btn_watchlist).setOnClickListener {
-            curCat = WATCH; catAdapter.setCurrent(WATCH); renderGrid()
-        }
+        findViewById<Button>(R.id.btn_sort).setOnClickListener { showSortMenu() }
 
         rvGrid = findViewById(R.id.rv_grid)
         rvGrid.layoutManager = GridLayoutManager(this, spanCount())
@@ -184,6 +180,27 @@ class MovieActivity : AppCompatActivity() {
         if (::adapter.isInitialized) adapter.notifyDataSetChanged()
     }
 
+    private val sortLabels = arrayOf("Par défaut", "Date d'ajout (récent)", "Note (élevée)", "Nom (A → Z)")
+
+    private fun showSortMenu() {
+        val cur = Store.vodSort(this)
+        val items = sortLabels.mapIndexed { i, s -> if (i == cur) "• $s" else s }.toTypedArray()
+        AlertDialog.Builder(this, R.style.MLTVDialog)
+            .setTitle("Trier les films")
+            .setItems(items) { _, which ->
+                Store.setVodSort(this, which)
+                renderGrid()
+            }
+            .show()
+    }
+
+    private fun applySort(list: List<VodItem>): List<VodItem> = when (Store.vodSort(this)) {
+        1 -> list.sortedByDescending { it.added }
+        2 -> list.sortedByDescending { it.rating }
+        3 -> list.sortedBy { it.name.lowercase() }
+        else -> list
+    }
+
     private fun renderGrid() {
         var list = when (curCat) {
             "Tout" -> all.filter { !Store.isVodCatHidden(this, it.group) }
@@ -196,6 +213,7 @@ class MovieActivity : AppCompatActivity() {
             else -> all.filter { it.group == curCat }
         }
         if (search.isNotBlank()) list = list.filter { it.name.contains(search, ignoreCase = true) }
+        if (curCat != HIST) list = applySort(list)   // l'historique garde son ordre
         adapter.update(list)
         status.text = when {
             list.isNotEmpty() -> "${list.size} films"

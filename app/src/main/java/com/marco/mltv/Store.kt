@@ -114,6 +114,12 @@ object Store {
         prefs(c).edit().putStringSet("hidGrp", set).apply()
     }
 
+    // ---- Tri des films / séries (0=défaut, 1=date d'ajout, 2=note, 3=nom A-Z) ----
+    fun vodSort(c: Context): Int = prefs(c).getInt("vodSort", 0)
+    fun setVodSort(c: Context, v: Int) { prefs(c).edit().putInt("vodSort", v).apply() }
+    fun seriesSort(c: Context): Int = prefs(c).getInt("seriesSort", 0)
+    fun setSeriesSort(c: Context, v: Int) { prefs(c).edit().putInt("seriesSort", v).apply() }
+
     // ---- Verrou parental par code (bouquets) ----
     fun lockPin(c: Context): String? = prefs(c).getString("lockPin", null)?.ifEmpty { null }
     fun setLockPin(c: Context, pin: String) { prefs(c).edit().putString("lockPin", pin).apply() }

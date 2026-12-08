@@ -67,7 +67,9 @@ object XtreamClient {
             val group = catMap[o.optString("category_id")] ?: "Autres"
             val ext = o.optString("container_extension", "mp4").ifEmpty { "mp4" }
             val url = "$base/movie/$u/$p/$sid.$ext"
-            out.add(VodItem(name, poster, group, url, sid))
+            val added = o.optString("added", "0").toLongOrNull() ?: 0L
+            val rating = o.optString("rating", "0").toDoubleOrNull() ?: 0.0
+            out.add(VodItem(name, poster, group, url, sid, added, rating))
         }
         return out
     }
@@ -101,7 +103,9 @@ object XtreamClient {
             val name = o.optString("name", "Sans titre").ifEmpty { "Sans titre" }
             val poster = o.optString("cover", "")
             val group = catMap[o.optString("category_id")] ?: "Autres"
-            out.add(SeriesItem(name, poster, group, sid))
+            val added = o.optString("last_modified", "0").toLongOrNull() ?: 0L
+            val rating = o.optString("rating", "0").toDoubleOrNull() ?: 0.0
+            out.add(SeriesItem(name, poster, group, sid, added, rating))
         }
         return out
     }
