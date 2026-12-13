@@ -94,9 +94,10 @@ def note(text):
 new_page(first=True)
 
 section("1. Le menu de gauche")
-step(1, "Depuis la liste des chaines, appuie sur GAUCHE : la colonne des bouquets (categories) apparait.")
-step(2, "Appuie encore sur GAUCHE : tu arrives sur le bandeau menu — Films, Series, A rappeler, Reglages.")
-step(3, "La touche DROITE revient aux bouquets, puis a la liste des chaines.")
+step(1, "Depuis la liste des chaines, appuie sur GAUCHE : le menu s'ouvre — a gauche les boutons "
+        "(Rechercher, Films, Series, A rappeler, Reglages), a droite les bouquets (categories).")
+step(2, "Sur les boutons : HAUT / BAS circulent (ca boucle du dernier au premier). DROITE passe aux bouquets.")
+step(3, "Sur les bouquets : HAUT / BAS choisissent, OK ouvre. La touche DROITE (ou RETOUR) referme le menu.")
 
 section("2. Se connecter (une seule fois)")
 step(1, "Ouvre le menu de gauche (etape 1) et choisis « Reglages ».")
@@ -105,17 +106,19 @@ step(3, "Saisis le serveur, l'utilisateur et le mot de passe de ton abonnement, 
 step(4, "Les chaines se chargent. C'est enregistre : tu n'auras plus a le refaire.")
 
 section("3. Regarder une chaine en direct")
-step(1, "Dans la liste des chaines, monte / descends avec HAUT et BAS. La chaine survolee se lance toute seule dans l'apercu.")
-step(2, "Appuie sur OK pour passer en PLEIN ECRAN.")
-step(3, "En plein ecran : HAUT / BAS zappe ; OK affiche (ou masque) le bandeau d'info ; GAUCHE revient a la liste.")
-note("L'application rouvre toujours sur la derniere chaine regardee.")
+step(1, "Dans la liste des chaines, monte / descends avec HAUT et BAS.")
+step(2, "Un 1er appui sur OK lance la chaine dans l'apercu (en haut de la liste).")
+step(3, "Un 2e appui sur OK passe en PLEIN ECRAN.")
+step(4, "En plein ecran : HAUT / BAS zappe de chaine ; OK (ou GAUCHE) revient a la liste.")
+note("L'application rouvre toujours sur la derniere chaine regardee. Le defilement de la liste boucle "
+     "(apres la derniere chaine on repart a la premiere) et reste dans la liste.")
 
 section("4. Choisir une chaine par son numero")
 step(1, "Tape simplement le numero sur la telecommande : la chaine a cette position dans la liste est selectionnee.")
 step(2, "Exemple dans les Favoris (numerotes 1, 2, 3...) : « 1 » = 1re favorite, « 12 » = 12e. Marche aussi en plein ecran.")
 
 section("5. Changer de bouquet (categorie)")
-step(1, "Appuie sur GAUCHE pour ouvrir les bouquets, choisis-en un avec HAUT / BAS puis OK.")
+step(1, "Ouvre le menu (GAUCHE), passe aux bouquets (touche DROITE), choisis-en un avec HAUT / BAS puis OK.")
 step(2, "« Tout » = toutes les chaines ; « ★ Favoris » = tes favorites (numerotees 1, 2, 3...).")
 
 section("6. Gerer une chaine (appui long)")
@@ -124,37 +127,46 @@ step(2, "« Ajouter / Retirer des favoris » : la chaine va (ou sort) de la cate
 step(3, "« Deplacer » : puis HAUT / BAS pour la ranger, OK pour valider.")
 step(4, "« Masquer » : la cache de la liste. Pour la re-afficher : Reglages > Source > « Chaines masquees ».")
 
-section("7. Rechercher une chaine")
-step(1, "Remonte jusqu'au champ de recherche, en haut de la liste.")
-step(2, "Tape le nom (ou une partie) : la liste se filtre automatiquement.")
+section("7. Verrouiller un bouquet par un code")
+step(1, "Dans le menu, sur un bouquet, fais un appui LONG sur OK : choisis « 🔒 Verrouiller ».")
+step(2, "La 1re fois, l'appli te demande de creer un code a 4 chiffres. Note-le : il n'y a pas de recuperation.")
+step(3, "Un cadenas apparait devant le bouquet. A son ouverture, le code sera demande (memorise jusqu'a la fermeture de l'appli).")
+step(4, "Pour retirer le verrou : appui LONG sur le bouquet > « 🔓 Deverrouiller » (code demande).")
+note("Le meme code protege tous les bouquets verrouilles. Les chaines restent accessibles via « Tout ».")
 
-section("8. Le guide des programmes")
+section("8. Rechercher une chaine")
+step(1, "Ouvre le menu de gauche (GAUCHE) et choisis « 🔍 Rechercher ».")
+step(2, "Tape le nom (ou une partie) : la liste se filtre dans toutes les chaines.")
+
+section("9. Le guide des programmes")
 step(1, "Depuis la liste, appuie sur DROITE pour entrer dans la grille des programmes de la chaine.")
-step(2, "En te deplacant sur un programme, son resume s'affiche a droite (heure et duree).")
-step(3, "La touche GAUCHE te ramene directement sur la chaine en cours, ou que tu sois dans le guide.")
+step(2, "Chaque programme affiche son horaire (et la date devant l'horaire quand ce n'est pas aujourd'hui).")
+step(3, "Le defilement reste dans le guide. La touche GAUCHE en sort et revient a la chaine en cours.")
 
-section("9. Replay : revoir une emission passee")
+section("10. Replay : revoir une emission passee")
 step(1, "Dans la grille des programmes, descends vers une emission deja diffusee.")
 step(2, "Les emissions rejouables portent une petite icone : selectionne-en une et appuie sur OK.")
-note("Le nombre de jours disponibles en replay depend de ton fournisseur.")
+note("Le nombre de jours disponibles en replay depend de ton fournisseur (souvent 1 a 7 jours).")
 
-section("10. Rappels de programme")
+section("11. Rappels de programme")
 step(1, "Dans le guide, va sur un programme A VENIR et fais un appui LONG sur OK : choisis « A rappeler ».")
 step(2, "A l'heure dite, une fenetre « Rappel » s'affiche : « Regarder » bascule sur la chaine, « Plus tard » ferme.")
 step(3, "Retrouve et gere tous tes rappels via le menu de gauche > « A rappeler ».")
 note("Le rappel s'affiche tant que MLTV est ouverte (liste ou plein ecran).")
 
-section("11. Films et Series (a la demande)")
-step(1, "Dans le menu de gauche, ouvre « Films » ou « Series » (ouverture sur la categorie « Tout »).")
-step(2, "Le bouton « ★ A regarder », a cote de Categories, montre directement ta liste.")
-step(3, "OK sur un titre ouvre sa fiche : « Lire » (reprend ou tu t'es arrete), « + A regarder », et « Bande-annonce » si disponible.")
-step(4, "Pendant la lecture, le bouton sous-titres (CC, a cote de la roue dentee) choisit la langue ou les desactive.")
+section("12. Films et Series (a la demande)")
+step(1, "Dans le menu de gauche, ouvre « Films » ou « Series ».")
+step(2, "Navigation : touche RETOUR pour sortir, touche GAUCHE pour les categories ; « ★ A regarder » est l'une des categories.")
+step(3, "Le bouton « ⇅ Trier » (en haut a droite) classe les titres par date d'ajout, note ou nom (choix memorise).")
+step(4, "OK sur un titre ouvre sa fiche : « Lire » (reprend ou tu t'es arrete), « + A regarder », « Bande-annonce » si dispo.")
+step(5, "Les films et episodes deja termines portent une coche verte « Deja vu ».")
+note("Pendant la lecture, le bouton sous-titres (CC, a cote de la roue dentee) choisit la langue ou les desactive.")
 
-section("12. Reglages (menu de gauche > Reglages)")
+section("13. Reglages (menu de gauche > Reglages)")
 step(1, "Onglets a gauche : Source (M3U / Xtream), Fluidite (Equilibre / Confort / Maxi si l'image coupe), Theme (8 couleurs).")
 step(2, "Plus bas : « Chaines masquees » (restaurer / ranger) et « Verifier les mises a jour ».")
 
-section("13. Mises a jour")
+section("14. Mises a jour")
 step(1, "Au demarrage, si une nouvelle version existe, MLTV propose de l'installer : il suffit d'accepter.")
 step(2, "Tu peux aussi verifier a tout moment : Reglages > « Verifier les mises a jour ».")
 

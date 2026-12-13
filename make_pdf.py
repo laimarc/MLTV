@@ -122,6 +122,28 @@ step(2, "TV Bro (un navigateur, sur le Play Store) : ouvre le meme lien, laisse 
 step(3, "Send Files to TV (si quelqu'un est a cote) : installe l'appli sur le telephone ET la TV, "
         "et envoie le fichier MLTV.apk du telephone vers la TV en wifi.")
 
+section("Sans compte Google (ex. Mi Box S neuve)")
+note("Sans compte Google, le Play Store ne fonctionne pas : ni Downloader, ni explorateur de fichiers, ni Send Files to TV. "
+     "Le plus simple est donc de creer un compte Google (gratuit) sur la box, au moins pour l'installation.")
+step(1, "Le plus simple — creer un compte Google sur la box : Reglages > Comptes et connexion > Ajouter un compte. "
+        "C'est gratuit et rapide. Ensuite, suis la methode « avec Downloader » tout en haut de ce guide. "
+        "Tu pourras meme retirer le compte apres l'installation si tu veux.")
+
+section("Installer sans aucun compte Google (depuis un PC)")
+step(1, "Sur la box : Reglages > Preferences de l'appareil > A propos, puis clique 7 fois de suite sur "
+        "« Version » (ou « Build ») pour activer le mode developpeur.")
+step(2, "Reviens dans Reglages > Preferences de l'appareil > Options pour les developpeurs, "
+        "et active « Debogage USB » (et « Debogage sans fil » / « ADB par reseau » s'il existe).")
+step(3, "Note l'adresse IP de la box : Reglages > Reseau et Internet (exemple : 192.168.1.50).")
+step(4, "Sur un PC, telecharge le fichier MLTV.apk depuis laimarc.github.io/MLTV/MLTV.apk, "
+        "puis installe « platform-tools » de Google (il contient l'outil « adb »). "
+        "Ouvre un terminal dans le dossier du telechargement et tape :")
+addr_box("adb connect 192.168.1.50:5555")
+step(5, "Sur la TV, accepte la demande d'autorisation de connexion qui s'affiche, puis lance l'installation :")
+addr_box("adb install MLTV.apk")
+note("Remplace 192.168.1.50 par l'adresse IP reelle de ta box. Une fois MLTV installe, les mises a jour se font toutes seules "
+     "dans l'appli : plus besoin du PC.")
+
 footer()
 c.showPage()
 c.save()
