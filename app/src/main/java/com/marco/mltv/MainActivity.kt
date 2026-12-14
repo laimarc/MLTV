@@ -190,6 +190,11 @@ class MainActivity : AppCompatActivity() {
                     player?.let { it.seekToDefaultPosition(); it.prepare(); it.playWhenReady = true }
                 }, 1500)
             }
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                // garde l'ecran allume pendant la lecture (sinon la box s'endort par inactivite)
+                if (isPlaying) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
         })
 
         loadChannels()
